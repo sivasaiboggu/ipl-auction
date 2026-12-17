@@ -20,7 +20,7 @@ p,.mut,small,footer,.sub,.sq,#pm,#count,.roster span{color:var(--mut)}
 header,.between,footer{display:flex;align-items:center;justify-content:space-between}
 header{height:82px;border-bottom:1px solid var(--line);font-size:14px}
 .brand{color:var(--lime);font:bold italic 21px/1 "Arial Black",Arial,sans-serif;letter-spacing:-1px;text-decoration:none;gap:5px;font-weight:1000}
-.brand span{color:white}
+.brand span{color:white;margin-left:-4px}
 .brand svg{width:47px;margin-right:5px}
 .outline,.pill,.people>div{border:1px solid #344354;background:#132030}
 #snd,#vc,.sheet .outline{width:42px;padding:0}
@@ -293,7 +293,7 @@ fieldset{border:0;padding:0;min-width:0;margin:20px 0 0}
  .wave i{width:2px}
 }
 @media(max-width:420px){
- .home header .brand span{display:none}
+ .home header .brand span{display:inline}
  #audioPanel{padding:18px}
  #audioFlag{white-space:normal;max-width:80px}
  .home header .brand{font-size:17px}

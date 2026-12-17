@@ -1,4 +1,4 @@
-/* IPL Mini Auction 3D — live rooms (PeerJS, host-authoritative) + three.js hall */
+/* BidXI 3D — live rooms (PeerJS, host-authoritative) + three.js hall */
 (function(){
 'use strict';
 const $=(s,r=document)=>r.querySelector(s);
@@ -108,7 +108,7 @@ function init3D(){
  // backdrop LED wall
  const wc=document.createElement('canvas');wc.width=1024;wc.height=256;const wx=wc.getContext('2d');
  const g=wx.createLinearGradient(0,0,1024,0);g.addColorStop(0,'#0c0c0f');g.addColorStop(.5,'#17171c');g.addColorStop(1,'#0c0c0f');wx.fillStyle=g;wx.fillRect(0,0,1024,256);
- wx.font='800 84px Inter,Arial';wx.textAlign='center';wx.fillStyle='#F4F4F5';wx.fillText('MINI AUCTION',512,148);wx.font='600 24px Inter,Arial';wx.fillStyle='#d4fb37';wx.fillText('IPL EDITION',512,200);
+ wx.font='800 84px Inter,Arial';wx.textAlign='center';wx.fillStyle='#F4F4F5';wx.fillText('BID XI',512,148);wx.font='600 24px Inter,Arial';wx.fillStyle='#d4fb37';wx.fillText('IPL MINI AUCTION',512,200);
  for(let i=0;i<1024;i+=6){wx.fillStyle='rgba(0,0,0,.12)';wx.fillRect(i,0,2,256);}
  const wall=new THREE.Mesh(new THREE.PlaneGeometry(16,4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(wc)}));wall.position.set(0,7,-8);S.add(wall);
  // podium
@@ -151,7 +151,7 @@ function drawCard(p,sold){
  if(!cardTex)return;const turn=++drawCard.version;const x=cardCv.getContext('2d'),W=512,H=720;
  const paint=img=>{
  x.fillStyle='#111114';x.fillRect(0,0,W,H);
- if(!p){x.fillStyle='#d4fb37';x.textAlign='center';x.font='800 72px Inter,Arial';x.fillText('IPL',W/2,330);x.fillStyle='#fff';x.font='700 32px Inter,Arial';x.fillText('MINI AUCTION',W/2,380);cardTex.needsUpdate=true;return;}
+ if(!p){x.fillStyle='#d4fb37';x.textAlign='center';x.font='800 72px Inter,Arial';x.fillText('IPL',W/2,330);x.fillStyle='#fff';x.font='700 32px Inter,Arial';x.fillText('BID XI',W/2,380);cardTex.needsUpdate=true;return;}
  if(img){const ih=520,iw=ih*img.width/img.height;x.drawImage(img,(W-iw)/2,0,iw,ih);}
  else{const g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,'#2a2a31');g.addColorStop(1,'#16161a');x.fillStyle=g;x.fillRect(0,0,W,520);x.fillStyle='rgba(255,255,255,.9)';x.textAlign='center';x.font='800 170px Inter,Arial';x.fillText(inits(p.name),W/2,330);}
  const f=x.createLinearGradient(0,300,0,560);f.addColorStop(0,'rgba(17,17,20,0)');f.addColorStop(1,'#111114');x.fillStyle=f;x.fillRect(0,300,W,260);
@@ -526,7 +526,7 @@ const icons={
  hash:'M10 3 6 21M18 3l-4 18M4 9h17M3 15h17'
 };
 const icon=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
-const brand=`<a class="brand" href="${esc(location.pathname)}" aria-label="IPL Mini Auction home"><svg viewBox="0 0 56 40" aria-hidden="true"><path fill="currentColor" d="M1 11h18l-4 5H7zm0 9h13v4H5zm6 9h9l4 5h-8z"/><circle cx="35" cy="20" r="18" fill="currentColor"/><path d="M20 28Q39 31 42 4M24 34Q44 32 47 7" stroke="#08101b" stroke-width="2" fill="none" stroke-dasharray="4 2"/></svg>IPL <span>MINI AUCTION</span></a>`;
+const brand=`<a class="brand" href="${esc(location.pathname)}" aria-label="BidXI home"><svg viewBox="0 0 56 40" aria-hidden="true"><path fill="currentColor" d="M1 11h18l-4 5H7zm0 9h13v4H5zm6 9h9l4 5h-8z"/><circle cx="35" cy="20" r="18" fill="currentColor"/><path d="M20 28Q39 31 42 4M24 34Q44 32 47 7" stroke="#08101b" stroke-width="2" fill="none" stroke-dasharray="4 2"/></svg>BID<span>XI</span></a>`;
 const soundBtn=`<button id="vc" class="outline" aria-label="Commentary settings" title="Commentary settings">${icon('mic')}</button><button class="outline" id="snd" aria-label="Sound" title="Sound"></button>`;
 const nav=(content='')=>`<header>${brand}<div class="actions">${content}${soundBtn}</div></header>`;
 function soundControls(){
@@ -680,7 +680,7 @@ function showLobby(){
   }
   $('#copy').onclick=()=>copy(G.code);
   $('#shr').onclick=async()=>{
-   try{await navigator.share({title:'IPL Mini Auction',text:'Join my auction · '+G.code,url});}
+   try{await navigator.share({title:'BidXI',text:'Join my BidXI room · '+G.code,url});}
    catch(e){if(e.name!=='AbortError')copy(url);}
   };
  }
