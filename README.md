@@ -1,10 +1,10 @@
-# IPL Mini Auction
+# PaddleRoom
 
 Every year we'd watch the IPL auction and argue about who overpaid for whom. So I built a small version we could actually play: you and your friends each take a franchise, a player comes up, and you bid against each other until the hammer drops.
 
 It runs in the browser. Nobody signs up. One person creates a room, everyone else joins with the code, and that's it.
 
-**Play it here → [iplmini.netlify.app](https://iplmini.netlify.app)**
+**Play it here → [paddleroom.pages.dev](https://paddleroom.pages.dev)**
 
 ---
 
@@ -63,4 +63,4 @@ This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
 - A computer bidder can open a lot on its own after the player introduction. It can neither bid after the hammer nor bid while the room is paused. Computer bids are capped at five per lot, and every lot has a hard closing time. The host can stop and resume computer bids separately from pausing the auction.
 - Use **Teams** or tap a franchise in the score strip to see signings, prices, remaining purse and overseas slots.
 - Use **Voice** in the auction toolbar to test spoken commentary. Voices come from the device and may not be installed; the on-screen commentary works without audio. **Sound** controls effects. The SOLD fanfare is original and does not use IPL broadcast audio.
-- Franchise marks are served from the [IPL team directory](https://www.iplt20.com/teams) to identify the franchises. If a mark can’t load, the team initials remain readable.
+- Franchise marks are sourced from the [IPL team directory](https://www.iplt20.com/teams) and served locally to avoid a third-party dependency during play. Marks identify the teams in this unofficial fan game and belong to their respective owners. Initials are shown if a mark fails to load.

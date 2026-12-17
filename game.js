@@ -21,9 +21,8 @@ const TEAMS=[
  {c:'GT',n:'Gujarat Titans',col:'#1B2133',fg:'#C9A64B'},
  {c:'LSG',n:'Lucknow Super Giants',col:'#00A3E0',fg:'#0a1a3a'}];
 const TM=Object.fromEntries(TEAMS.map(t=>[t.c,t]));
-const badgeIds={CSK:1622,MI:1854,RCB:2138,KKR:1873,SRH:1153,DC:1396,PBKS:2040,RR:1558,GT:2879,LSG:2880};
 function teamMark(t){
- return `<span class="team-mark"><span aria-hidden="true">${t.c}</span><img alt="" decoding="async" referrerpolicy="no-referrer" src="https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F${badgeIds[t.c]}%2Ficon-dark.svg"></span>`;
+ return `<span class="team-mark"><span aria-hidden="true">${t.c}</span><img alt="" decoding="async" src="img/teams/${t.c.toLowerCase()}.png"></span>`;
 }
 const SETS=['Marquee','Batters','All-rounders','Wicketkeepers','Fast bowlers','Spinners'];
 const RAW=`0|Cameron Green|AR|AUS|1|2|9
@@ -574,16 +573,17 @@ function err(m){const e=$('#err');if(e)e.textContent=m;else toast('!', '#ff7b7b'
 function myTeam(){return G?Object.keys(G.teams).find(k=>G.teams[k].owner===myId):null;}
 function showHome(){
  const s=el('div','scr home','');
- const tiles=TEAMS.concat(TEAMS).map(t=>`<div class="mq" style="background:${t.col};color:${t.fg}">${teamMark(t)}</div>`).join('');
+ const tiles=TEAMS.map(t=>`<div class="mq" style="--club:${t.col}" title="${t.n}">${teamMark(t)}</div>`).join('');
+ const teams='Franchises: '+TEAMS.map(t=>t.n).join(', ');
  s.innerHTML=`<div class="hwrap">
- <div class="brand"><span class="bdot"></span>IPL edition</div>
- <h1 class="hero">Mini<br><span class="rot">Auction</span></h1>
- <p class="lede">Live rooms for up to 10 friends.</p>
+ <div class="brand">IPL AUCTION SIMULATOR</div>
+ <h1 class="hero">Paddle<span class="rot">Room</span></h1>
+ <p class="lede">Pick a franchise. Build your squad. Live rooms for up to 10 players.</p>
  </div>
- <div class="marq"><div class="mtrack">${tiles}</div></div>
+ <div class="marq" role="img" aria-label="${teams}"><div class="mtrack" aria-hidden="true"><div class="mgroup">${tiles}</div><div class="mgroup">${tiles}</div></div></div>
  <div class="hwrap">
  <div class="card">
- <label class="fl">Your name</label><input class="inp" id="nm" maxlength="16" placeholder="e.g. Arjun" value="${localName()}">
+ <label class="fl" for="nm">Your name</label><input class="inp" id="nm" maxlength="16" placeholder="e.g. Arjun" value="${localName()}">
  <button class="btn" id="cr">Create a live room</button>
  <div class="or">have a code?</div>
  <input class="inp codein" id="cd" maxlength="5" value="${qRoom}" placeholder="ROOM CODE">
@@ -630,8 +630,8 @@ function showLobby(){
  lobbyEl.querySelectorAll('.tc').forEach(d=>d.onclick=()=>{ac();send({t:'pick',team:d.dataset.t});tone(660,.08,'triangle',.1);});
  if(isHost)lobbyEl.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=g.dataset.k;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:+v;G.cfg[k]=v;tone(520,.05,'triangle',.08);broadcast();}));
  const go=$('#go',lobbyEl);if(go)go.onclick=()=>{ac();unlockVoice();startAuction();};
- const sh=$('#shr',lobbyEl);if(sh)sh.onclick=()=>{const txt=`Join my IPL Mini Auction! Room code: ${G.code}`;const url=(location.protocol.startsWith('http')&&!/hark/.test(location.host))?location.origin+location.pathname+'?room='+G.code:'';
-  if(navigator.share)navigator.share({title:'IPL Mini Auction',text:txt,url:url||undefined}).catch(()=>{});else{try{navigator.clipboard.writeText(txt+(url?' '+url:''));sh.textContent='Copied!';}catch(e){sh.textContent='Code: '+G.code;}}};
+ const sh=$('#shr',lobbyEl);if(sh)sh.onclick=()=>{const txt=`Join my PaddleRoom auction! Room code: ${G.code}`;const url=(location.protocol.startsWith('http')&&!/hark/.test(location.host))?location.origin+location.pathname+'?room='+G.code:'';
+  if(navigator.share)navigator.share({title:'PaddleRoom',text:txt,url:url||undefined}).catch(()=>{});else{try{navigator.clipboard.writeText(txt+(url?' '+url:''));sh.textContent='Copied!';}catch(e){sh.textContent='Code: '+G.code;}}};
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 let hudBuilt=false;

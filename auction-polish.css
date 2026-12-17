@@ -170,3 +170,19 @@ body .roster-summary h4 {margin:0;color:#fff;} body .roster-summary p {margin:6p
 body .roster-signing small {display:block;color:var(--mut);font-size:.74rem;}
 body #aiz[hidden] {display:none;}
 body .subrow {flex-wrap:wrap;}
+
+/* Let the club marks lead, rather than ten colored initial tiles. */
+body .home .brand{border:0;padding:0;background:none;letter-spacing:.16em;color:#b6c9dc;font-size:.72rem;}
+body .home .hero{font-size:clamp(2.55rem,10.3vw,5.4rem);letter-spacing:-.07em;line-height:.98;}
+body .home .lede{max-width:38ch;line-height:1.5;}
+body .marq{width:100%;padding:8px 0;overflow:hidden;}
+body .mtrack{gap:0;animation-duration:38s;}
+body .mgroup{display:flex;flex:none;gap:12px;padding-right:12px;}
+body .mq{display:grid;place-items:center;flex:none;width:clamp(50px,9vw,75px);height:clamp(50px,9vw,75px);padding:4px;border-radius:14px;border:1px solid #46566b70;border-bottom:2px solid var(--club);background:#172336;color:#fff;}
+body .mq .team-mark{width:100%;height:100%;}
+body .mq .team-mark img{width:100%;height:100%;filter:none;}
+body .marq:hover .mtrack{animation-play-state:paused;}
+@media(prefers-reduced-motion:reduce){
+ body .marq{overflow-x:auto;mask-image:none;}
+ body .mgroup + .mgroup{display:none;}
+}

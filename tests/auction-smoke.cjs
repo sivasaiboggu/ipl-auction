@@ -27,6 +27,8 @@ const origin=process.env.AUCTION_URL || 'http://127.0.0.1:8879';
   });
   const badAssets=[];page.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)badAssets.push(r.url());});
   await page.goto(origin);
+  assert.equal(await page.locator('.mgroup').first().locator('.team-mark.loaded img').count(),10,'All ten team logos load locally');
+  assert.equal(await page.locator('.mgroup').nth(1).isVisible(),false,'Reduced motion shows one static row');
   await page.clock.install({time:new Date('2026-12-17T10:00:00Z')});
   await page.clock.pauseAt(new Date('2026-12-17T10:00:01Z'));
   await page.getByRole('button',{name:'Practice solo'}).click({force:true});
