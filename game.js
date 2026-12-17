@@ -309,7 +309,7 @@ document.addEventListener('load',e=>{
 let AC=null,soundOn=true,voiceOn=true,voiceStatus='';
 const auctionAudio=window.createAuctionAudio?.({
  onStatus(status){
-  voiceStatus=status.voiceAvailable?'':'Voice not available on this device. Live captions are on.';
+  voiceStatus=status.voiceAvailable?'':'Spoken commentary is unavailable on this device. Captions are still on.';
   const b=$('#vc');if(b){b.title=voiceStatus||'Turn auctioneer voice on or off'; if(voiceStatus&&voiceOn)feed(esc(voiceStatus));}
  }
 });
@@ -587,21 +587,22 @@ function showHome(){
  const s=el('div','scr home','');
  const tiles=TEAMS.map(t=>`<div class="mq" style="--club:${t.col}" title="${t.n}">${teamMark(t)}</div>`).join('');
  const teams='Franchises: '+TEAMS.map(t=>t.n).join(', ');
- s.innerHTML=`<div class="hwrap">
- <div class="brand">IPL AUCTION SIMULATOR</div>
+ s.innerHTML=`<div class="hwrap match-hero">
+ <div class="brand"><span aria-hidden="true"></span> THE BIDDING HALL</div>
  <h1 class="hero">IPL <span class="rot">Auction</span></h1>
- <p class="lede">Raise your paddle. Build your squad. Run an auction solo or fill the room with friends.</p>
+ <p class="lede">Pick a franchise. Raise your paddle. Build a squad worth backing.</p>
+ <span class="hero-index" aria-hidden="true">01<span>/</span>10</span>
  </div>
  <div class="marq" role="img" aria-label="${teams}"><div class="mtrack" aria-hidden="true"><div class="mgroup">${tiles}</div><div class="mgroup">${tiles}</div></div></div>
- <div class="hwrap">
+ <div class="hwrap match-modes">
  <section class="card solo-card" aria-labelledby="solo-title">
- <div class="solo-kicker">PLAY NOW · NO SIGN-UP</div>
- <h2 id="solo-title">Solo vs AI</h2>
- <p>Take the Chennai Super Kings paddle and bid against nine computer franchises. It’s the same auction hall, with eight featured players.</p>
- <ul class="solo-facts" aria-label="Quick auction rules"><li>8 lots</li><li>₹25 Cr purse</li><li>8-second bid clock</li></ul>
- <button type="button" class="btn" id="so">Play Solo vs AI</button>
+ <div class="solo-kicker">01 / QUICK AUCTION</div>
+ <h2 id="solo-title">Solo Auction</h2>
+ <p>Take charge of Chennai and outbid nine computer-controlled franchises. No sign-up.</p>
+ <ul class="solo-facts" aria-label="Quick auction rules"><li><strong>8</strong><span>Player lots</span></li><li><strong>₹25 Cr</strong><span>Team purse</span></li><li><strong>8 sec</strong><span>Bid clock</span></li></ul>
+ <button type="button" class="btn" id="so">Play Solo Auction</button>
  <button type="button" class="lnk" id="solo-custom">Choose team and rules</button></section>
- <section class="card room-card" aria-labelledby="room-title"><h2 id="room-title">Play with friends</h2>
+ <section class="card room-card" aria-labelledby="room-title"><div class="room-kicker">02 / LIVE ROOMS</div><h2 id="room-title">Play with friends</h2>
  <label class="fl" for="nm">Your display name <span>(optional)</span></label><input class="inp" id="nm" maxlength="16" placeholder="e.g. Arjun" value="${localName()}">
  <button class="btn" id="cr">Create a live room</button>
  <div class="or">have a code?</div>
@@ -619,7 +620,7 @@ function showHome(){
 }
 function localName(){try{return esc(localStorage.getItem('ipl_name')||'');}catch(e){return '';}}
 function saveName(n){try{localStorage.setItem('ipl_name',n);}catch(e){}}
-const qRoom=(()=>{try{return (new URLSearchParams(location.search).get('room')||'').toUpperCase().slice(0,5);}catch(e){return '';}})();
+const qRoom=(()=>{try{return (new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,5);}catch(e){return '';}})();
 let lobbyEl=null;
 function showLobby(){
  document.querySelectorAll('.scr').forEach(x=>x!==lobbyEl&&x.remove());
@@ -631,7 +632,7 @@ function showLobby(){
  const cfg=G.cfg,canStart=allPicked&&(cfg.ai||picked>=2);
  const seg=(k,vals,lab)=>`<div class="seg" data-k="${k}">${vals.map(v=>`<button data-v="${v}" class="${cfg[k]===v?'on':''}" ${isHost?'':'disabled'}>${lab?lab(v):v}</button>`).join('')}</div>`;
  lobbyEl.innerHTML=`<div class="card">
- ${G.solo?'<div class="solo-setup"><button type="button" class="lnk" id="solo-back">Back to modes</button><div><div class="lbl">Choose your settings</div><h2>Solo vs AI</h2></div><p class="mut">Pick your franchise and run the full auction against nine computer teams.</p></div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
+ ${G.solo?'<div class="solo-setup"><button type="button" class="lnk" id="solo-back">Back to modes</button><div><div class="lbl">Choose your settings</div><h2>Solo Auction</h2></div><p class="mut">Pick your franchise and run the full auction against nine computer teams.</p></div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
  <div class="lbl" style="margin-top:16px">Rules ${isHost?'':'(set by host)'}</div>
  <div class="opts">
   <div class="opt" style="grid-column:1/-1"><label>Purse · same for every team</label>${seg('purse',[25,50,90,120],v=>'₹'+v)}</div>
@@ -657,13 +658,13 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 let hudBuilt=false;
 function buildHUD(){
  hudBuilt=true;document.querySelectorAll('.scr').forEach(x=>x.remove());lobbyEl=null;
- UI.innerHTML=`<div class="top"><div class="pill"><span class="dot"></span>${G.solo?'SOLO vs AI':'LIVE · '+G.code}</div><div class="pill" id="wc">👀 0</div><div class="pill" id="lotn">Lot 1/${G.queue.length||POOL.length}</div><div class="row" style="flex:none;gap:6px"><button class="pill" id="vc" aria-pressed="true" title="Turn auctioneer voice on or off">Voice</button><button class="pill" id="snd" aria-pressed="true" title="Turn sound effects on or off">Sound</button><button class="pill" id="tms" style="cursor:pointer">Teams</button></div></div>
+ UI.innerHTML=`<div class="top"><div class="pill"><span class="dot"></span>${G.solo?'SOLO AUCTION':'LIVE · '+G.code}</div><div class="pill" id="wc">👀 0</div><div class="pill" id="lotn">Lot 1/${G.queue.length||POOL.length}</div><div class="row" style="flex:none;gap:6px"><button class="pill" id="vc" aria-pressed="true" title="Turn auctioneer commentary on or off">Commentary</button><button class="pill" id="snd" aria-pressed="true" title="Turn sound effects on or off">Sound</button><button class="pill" id="tms" style="cursor:pointer">Teams</button></div></div>
  <div class="auc" id="say"></div><div class="comm"><span class="mic">LIVE</span><span class="t" id="cm" aria-live="polite">—</span></div><div class="mid"></div>
  <div class="bidbox"><div class="pinfo"><div id="pav"></div><div style="flex:1;min-width:0"><div class="pname" id="pn">—</div><div class="pmeta" id="pm"></div></div>
  <div class="ring"><svg width="58" height="58"><circle cx="29" cy="29" r="25" stroke="rgba(255,255,255,.1)" stroke-width="5" fill="none"/><circle id="rg" cx="29" cy="29" r="25" stroke="#E9C46A" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="0"/></svg><b id="cd">10</b></div></div>
  <div class="cur" id="cur"><div class="badge" id="hb" style="background:#222">—</div><div style="flex:1"><div class="lbl" id="hl">Opening bid</div><div class="amt" id="am">—</div></div></div>
  ${amWatcher?`<div class="wch"><div class="wlog" id="wl"><div class="mut">Fan chat</div></div><div class="row" style="gap:6px"><input class="inp" id="wi" maxlength="120" placeholder="Cheer or comment…" style="margin:0;padding:10px 12px;font-size:14px"><button class="btn" id="ws" style="flex:none;width:auto;padding:10px 16px">Send</button></div></div>`:'<button class="btn bigbid" id="bb">BID</button>'}
- <div class="subrow"><div class="mut" id="mp" style="flex:1;align-self:center"></div>${isHost?'<button class="btn ghost" id="aiz" style="flex:none;width:auto">Stop AI bids</button><button class="btn ghost" id="pz" style="flex:none;width:auto">Pause</button>':''}${G.solo?'<button class="btn ghost" id="sim" style="flex:none;width:auto">Sim rest</button>':''}</div>
+ <div class="subrow"><div class="mut" id="mp" style="flex:1;align-self:center"></div>${isHost?'<button class="btn ghost" id="aiz" style="flex:none;width:auto">Stop rival bids</button><button class="btn ghost" id="pz" style="flex:none;width:auto">Pause</button>':''}${G.solo?'<button class="btn ghost" id="sim" style="flex:none;width:auto">Finish lots</button>':''}</div>
  ${G.solo?'':`<div class="reacts">${REACTS.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div>`}</div>
  <div class="strip" id="strip"></div>`;
  if(amWatcher){const sendC=()=>{const v=$('#wi').value.trim();if(!v)return;hostConn&&hostConn.open&&hostConn.send({t:'wchat',m:v});$('#wi').value='';};$('#ws').onclick=sendC;$('#wi').onkeydown=e=>{if(e.key==='Enter')sendC();};drawChat();}
@@ -672,8 +673,8 @@ function buildHUD(){
  $('#strip').onclick=e=>{const b=e.target.closest('[data-roster]');if(b)openTeams(b.dataset.roster);};
  $('#vc').onclick=e=>{
   voiceOn=!voiceOn;const b=e.currentTarget;
-  b.setAttribute('aria-pressed',String(voiceOn));b.textContent=voiceOn?'Voice':'Voice off';
-  if(voiceOn)unlockVoice('Auctioneer voice is on.');
+  b.setAttribute('aria-pressed',String(voiceOn));b.textContent=voiceOn?'Commentary':'Commentary off';
+  if(voiceOn)unlockVoice('The auctioneer is back on the mic.');
   else {auctionAudio?.stopSpeech?.();window.speechSynthesis?.cancel();}
  };
  const pz=$('#pz');if(pz)pz.onclick=()=>togglePause();
@@ -684,7 +685,7 @@ function buildHUD(){
   b.setAttribute('aria-pressed',String(soundOn));b.textContent=soundOn?'Sound':'Sound off';
   auctionAudio?.setEffectsMuted?.(!soundOn);if(soundOn){ac();auctionAudio?.unlock();}
  };
- const sm=$('#sim');if(sm)sm.onclick=()=>{if(sm.dataset.c){simRest();}else{sm.dataset.c=1;sm.textContent='Tap again';setTimeout(()=>{sm.dataset.c='';sm.textContent='Sim rest';},2500);}};
+ const sm=$('#sim');if(sm)sm.onclick=()=>{if(sm.dataset.c){simRest();}else{sm.dataset.c=1;sm.textContent='Tap again';setTimeout(()=>{sm.dataset.c='';sm.textContent='Finish lots';},2500);}};
 }
 function render(){
  if(!G)return;
@@ -703,7 +704,7 @@ function render(){
  setBidButton();
  if(me){const tm=G.teams[me];$('#mp').innerHTML=`<b style="color:${TM[me].col==='#1B2133'?'#C9A64B':TM[me].col}">${me}</b> · Purse ${fmt(tm.purse)} · ${tm.squad.length}/${CF().squad} · ✈${tm.os}/${CF().os}`;}
  const pz=$('#pz');if(pz){pz.textContent=G.paused?'Resume':'Pause';pz.disabled=!p;}
- const aiz=$('#aiz');if(aiz){aiz.hidden=!CF().ai;aiz.textContent=G.autoBid?'Stop AI bids':'Resume AI bids';aiz.setAttribute('aria-pressed',String(G.autoBid));}
+ const aiz=$('#aiz');if(aiz){aiz.hidden=!CF().ai;aiz.textContent=G.autoBid?'Stop rival bids':'Resume rival bids';aiz.setAttribute('aria-pressed',String(G.autoBid));}
  const sim=$('#sim');if(sim)sim.disabled=!!G.paused;
  let po=$('#pov');if(G.paused&&!po){po=el('div','paused','PAUSED');po.id='pov';document.body.appendChild(po);}else if(!G.paused&&po)po.remove();
  const strip=$('#strip'), scroll=strip.scrollLeft;
@@ -736,7 +737,7 @@ function handleEv(){
  const e=G.ev;if(!e||e.id===lastEv)return;if(e.kind==='lot')lastTickSec=-1;const first=lastEv===-1;lastEv=e.id;if(first&&e.kind!=='lot'&&e.kind!=='bid')return;
  if(e.kind==='lot'){SND.lot();drawCard(G.lot);if(G.lot&&now()-e.at<2500)intro(G.lot);cardTarget+=Math.PI*2;comm(lineLot(G.lot),true);}
  else if(e.kind==='pause'){comm(e.on?'The auctioneer calls a short break.':'And we are back. Paddles up!',true);}
- else if(e.kind==='bid'){SND.bid();const pd=paddles[e.team];if(pd)pd.userData.base=.9;const am=$('#am');if(am){am.classList.remove('pop');void am.offsetWidth;am.classList.add('pop');}feed(`<span class="chip" style="background:${TM[e.team].col};color:${TM[e.team].fg}">${e.team}</span>${fmt(e.amt)}`);const L=lineBid(e);comm(L.t,false,L.say);}
+ else if(e.kind==='bid'){SND.bid();const pd=paddles[e.team];if(pd)pd.userData.base=.9;const am=$('#am');if(am){am.classList.remove('pop');void am.offsetWidth;am.classList.add('pop');}const bidCard=$('#cur');if(bidCard){bidCard.classList.remove('bid-hit');void bidCard.offsetWidth;bidCard.classList.add('bid-hit');}feed(`<span class="chip" style="background:${TM[e.team].col};color:${TM[e.team].fg}">${e.team}</span>${fmt(e.amt)}`);const L=lineBid(e);comm(L.t,false,L.say);}
  else if(e.kind==='sold'){SND.gavel();gavelT=1;shake=.35;burst(TM[e.team].col);const p=POOL[e.p];drawCard(p,e.amt);const me=myTeam();
   comm(lineSold(e),true,null,'outcome');soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
  else if(e.kind==='unsold'){SND.unsold();toast('UNSOLD','#ff6b6b',POOL[e.p].name);comm(pick([`No paddles go up. ${POOL[e.p].name} goes unsold.`,`Silence in the hall. ${POOL[e.p].name} is unsold at ${words(POOL[e.p].base)}.`]),true,null,'outcome');flash('#ff2d2d');}
