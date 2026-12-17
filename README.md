@@ -72,3 +72,9 @@ This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
 Browse the 295 players from the IPL's [updated 16 December shortlist](https://www.iplt20.com/cms/files/jot2qw8s50z1/1C2rzkzPKzoAooxX6DUxJ2/b633d1609992f6d5e4b1ba340ecf1be2/TATA_IPL_2027_Auction_List_16th_December.pdf). Custom auctions follow the published set order. Quick solo starts with eight players. The simulator uses configurable purses and simulated prices; it does not replay actual winning bids.
 
 Quick-lot introductions and standard calls use bundled Kokoro recordings. Dynamic phrases can use the browser's voice. See [photo and audio credits](credits.html) for attribution. When updating the embedded list, `python tools/extract-2027-roster.py source.pdf roster.json` extracts the public auction fields with PyMuPDF; verify every row and update the generated data block and smoke-test totals.
+
+### Fantasy Draft and voices
+
+The separate Fantasy Draft adds all 184 names on the IPL’s 18 November retention announcement to the 295-player official shortlist. The main auction remains unchanged. Fantasy players have a game-only ₹2 Cr reserve, not a published IPL price. The player browser can filter by list.
+
+Free **Matchday** and **Radio** voice styles use bundled Kokoro commentary. Preview either in **Commentary voices**. Live amounts and unrecorded names may use your device’s voice; captions stay available.

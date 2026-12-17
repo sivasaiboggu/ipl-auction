@@ -10,13 +10,21 @@
   const delivery={outcome:[.94,1.025],intro:[.96,1.015],count:[.91,.985],bid:[1.01,1]};
   let activeLine=null,voiceName='';
   const clips=new Set(['welcome','going-once','going-twice','sold','pause','resume','preview','mayank-agarwal','ben-stokes','shai-hope','rachin-ravindra','akash-deep','maheesh-theekshana','mujeeb-ur-rahman','umesh-yadav']);
+  let profile='matchday';try{if(window.localStorage.getItem('ipl_voice_profile')==='radio')profile='radio';}catch{}
+  function getProfile(){return profile;}
+  function setProfile(next){
+   if(!['matchday','radio'].includes(next)||next===profile)return;
+   stopSpeech();profile=next;
+   try{window.localStorage.setItem('ipl_voice_profile',profile);}catch{}
+  }
   const buffers=new Map();
   function loadClip(id){
-   if(!buffers.has(id))buffers.set(id,fetch('voice/'+id+'.mp3').then(r=>{
+   const key=(profile==='radio'?'radio/':'')+id;
+   if(!buffers.has(key))buffers.set(key,fetch('voice/'+key+'.mp3').then(r=>{
     if(!r.ok)throw new Error('Commentary unavailable');
     return r.arrayBuffer();
-   }).then(b=>ctx.decodeAudioData(b)).catch(err=>{buffers.delete(id);throw err;}));
-   return buffers.get(id);
+   }).then(b=>ctx.decodeAudioData(b)).catch(err=>{buffers.delete(key);throw err;}));
+   return buffers.get(key);
   }
   function advance(){
    const next=pending;pending=null;
@@ -92,15 +100,15 @@
    dispatch(line);return true;
   }
   function unlock(welcome){
-   unlocked=true;voiceFailed=false;
+   unlocked=true;voiceFailed=false;let ready=Promise.resolve();
    if(Audio)try{
     if(!ctx){ctx=new Audio();bus=ctx.createGain();bus.gain.value=.68;bus.connect(ctx.destination);}
-    const warm=()=>{if(typeof fetch==='function')for(const id of ['going-once','going-twice','sold','pause','resume'])loadClip(id).catch(()=>{});};
-    if(ctx.state!=='running')ctx.resume().then(warm).catch(()=>{});
+    const warm=()=>{if(typeof fetch==='function')for(const id of ['welcome','going-once','going-twice','sold','pause','resume'])loadClip(id).catch(()=>{});};
+    if(ctx.state!=='running')ready=ctx.resume().then(warm).catch(()=>{});
     else warm();
    }catch{}
-   if(welcome)say(welcome,{priority:true,clip:'preview'});
-   publish();
+   if(welcome)void ready.then(()=>say(welcome,{priority:true,clip:'preview'}));
+   publish();return ready;
   }
   function play(source,t,duration,volume,attack,filter){
    const gain=ctx.createGain();
@@ -150,6 +158,6 @@
    if(effectsMuted)nodes.forEach(source=>{try{source.stop();}catch{}});
   }
   publish();
-  return {unlock,say,cue,stopSpeech,setEffectsMuted};
+  return {unlock,say,cue,stopSpeech,setEffectsMuted,getProfile,setProfile};
  };
 })();

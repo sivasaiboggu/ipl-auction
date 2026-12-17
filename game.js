@@ -329,20 +329,221 @@ const POOL=ROSTER.map(([serial,group,setCode,name,country,role,lakh,status,iplAp
  rt:Math.min(10,(status==='Capped'?6.2:status==='Associate'?5.2:5.25)+Math.min(2,iplApps/40)+Math.min(1.8,lakh/115))
 }));
 const SETS=[];
-const ROLEN={Bat:'Batter',AR:'All-rounder',WK:'Wicketkeeper',Pace:'Fast bowler',Spin:'Spinner'};
+const ROLEN={Bat:'Batter',AR:'All-rounder',WK:'Wicketkeeper',Pace:'Fast bowler',Spin:'Spinner',General:'Retained player'};
 const GROUP_ROLE={BA:'Bat',AL:'AR',WK:'WK',FA:'Pace',SP:'Spin'};
 for(const p of POOL) {
  const family=p.setCode.replace(/^U/,'').replace(/\d+$/,'');
  SETS[p.set]??=(p.setCode.startsWith('U')?'Uncapped ':'')+(ROLEN[GROUP_ROLE[family]]||'Players')+' · '+p.setCode;
 }
 
-const PHOTOS=new Set(["adilrashid", "akashdeep", "benstokes", "camerongreen", "davidmiller", "fafduplessis", "geraldcoetzee", "glennmaxwell", "jacobduffy", "jakefrasermcgurk", "jamiesmith", "jonnybairstow", "joshinglis", "karnsharma", "maheeshtheekshana", "mayankagarwal", "mujeeburrahman", "mustafizurrahman", "prithvishaw", "quintondekock", "rachinravindra", "shaihope", "umeshyadav", "venkateshiyer", "waninduhasaranga"]);
+const SHORTLIST_COUNT=POOL.length;
+const RETENTIONS_SOURCE='https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced';
+// Official November retention snapshot; the fantasy reserve price is a game rule.
+const RETAINED=[
+["Akeal Hosein","CSK",true],
+["Anshul Kamboj","CSK",false],
+["Ayush Mhatre","CSK",false],
+["Dewald Brevis","CSK",true],
+["Gurjapneet Singh","CSK",false],
+["Jack Edwards","CSK",true],
+["Jamie Overton","CSK",true],
+["Kartik Sharma","CSK",false],
+["Liam Livingstone","CSK",true],
+["Mukesh Choudhary","CSK",false],
+["Noor Ahmad","CSK",true],
+["Rahul Chahar","CSK",false],
+["Ramakrishna Ghosh","CSK",false],
+["Ruturaj Gaikwad","CSK",false],
+["Sanju Samson","CSK",false],
+["Sarfaraz Khan","CSK",false],
+["Shivam Dube","CSK",false],
+["Shreyas Gopal","CSK",false],
+["Urvil Patel","CSK",false],
+["Ashutosh Sharma","DC",false],
+["Auqib Dar","DC",false],
+["Axar Patel","DC",false],
+["David Miller","DC",true],
+["KL Rahul","DC",false],
+["Kyle Jamieson","DC",true],
+["Lungisani Ngidi","DC",true],
+["Madhav Tiwari","DC",false],
+["Mukesh Kumar","DC",false],
+["Prithvi Shaw","DC",false],
+["Rishabh Pant","DC",false],
+["Sameer Rizvi","DC",false],
+["Tripurana Vijay","DC",false],
+["Tristan Stubbs","DC",true],
+["Vipraj Nigam","DC",false],
+["Zeeshan Ansari","DC",false],
+["Anuj Rawat","GT",false],
+["Ashok Sharma","GT",false],
+["Glenn Phillips","GT",true],
+["Gurnoor Singh Brar","GT",false],
+["Harshal Patel","GT",false],
+["Jason Holder","GT",true],
+["Jayant Yadav","GT",false],
+["Jos Buttler","GT",true],
+["Kagiso Rabada","GT",true],
+["Kumar Kushagra","GT",false],
+["Manav Suthar","GT",false],
+["Mohammad Siraj","GT",false],
+["Mohd. Arshad Khan","GT",false],
+["Nishant Sindhu","GT",false],
+["Prasidh Krishna","GT",false],
+["R. Sai Kishore","GT",false],
+["Rahul Tewatia","GT",false],
+["Rashid Khan","GT",true],
+["Sai Sudharsan","GT",false],
+["Shubman Gill","GT",false],
+["Tom Banton","GT",true],
+["Washington Sundar","GT",false],
+["Angkrish Raghuvanshi","KKR",false],
+["Anukul Roy","KKR",false],
+["Cameron Green","KKR",true],
+["Finn Allen","KKR",true],
+["Harshit Rana","KKR",false],
+["Kartik Tyagi","KKR",false],
+["Manish Pandey","KKR",false],
+["Prashant Solanki","KKR",false],
+["Ramandeep Singh","KKR",false],
+["Rinku Singh","KKR",false],
+["Rovman Powell","KKR",true],
+["Sarthak Ranjan","KKR",false],
+["Saurabh Dubey","KKR",false],
+["Sunil Narine","KKR",true],
+["Tim Seifert","KKR",true],
+["Vaibhav Arora","KKR",false],
+["Varun Chakaravarthy","KKR",false],
+["Abdul Samad","LSG",false],
+["Aiden Markram","LSG",true],
+["Akash Singh","LSG",false],
+["Akshat Raghuwanshi","LSG",false],
+["Arjun Tendulkar","LSG",false],
+["Arshin Kulkarni","LSG",false],
+["Ayush Badoni","LSG",false],
+["Digvesh Rathi","LSG",false],
+["Josh Inglis","LSG",true],
+["Kuldeep Yadav","LSG",false],
+["Mayank Yadav","LSG",false],
+["Mitchell Marsh","LSG",true],
+["Mohsin Khan","LSG",false],
+["Mukul Choudhary","LSG",false],
+["Nicholas Pooran","LSG",true],
+["Prince Yadav","LSG",false],
+["Sam Curran","LSG",true],
+["Shahbaz Ahmed","LSG",false],
+["Arshdeep Singh","MI",false],
+["Ashwani Kumar","MI",false],
+["Corbin Bosch","MI",true],
+["Jasprit Bumrah","MI",false],
+["Mitchell Santner","MI",true],
+["Naman Dhir","MI",false],
+["Quinton de Kock","MI",true],
+["Raghu Sharma","MI",false],
+["Raj Angad Bawa","MI",false],
+["Rohit Sharma","MI",false],
+["Ryan Rickelton","MI",true],
+["Shardul Thakur","MI",false],
+["Sherfane Rutherford","MI",true],
+["Suryakumar Yadav","MI",false],
+["Tilak Varma","MI",false],
+["Will Jacks","MI",true],
+["Azmatullah Omarzai","PBKS",true],
+["Ben Dwarshuis","PBKS",true],
+["Cooper Connolly","PBKS",true],
+["Hardik Pandya","PBKS",false],
+["Harnoor Pannu","PBKS",false],
+["Harpreet Brar","PBKS",false],
+["Marco Jansen","PBKS",true],
+["Marcus Stoinis","PBKS",true],
+["Musheer Khan","PBKS",false],
+["Prabhsimran Singh","PBKS",false],
+["Priyansh Arya","PBKS",false],
+["Shashank Singh","PBKS",false],
+["Shreyas Iyer","PBKS",false],
+["Suryansh Shedge","PBKS",false],
+["Vishnu Vinod","PBKS",false],
+["Vyshak Vijaykumar","PBKS",false],
+["Xavier Bartlett","PBKS",true],
+["Yash Thakur","PBKS",false],
+["Yuzvendra Chahal","PBKS",false],
+["Aman Rao Perala","RR",false],
+["Brijesh Sharma","RR",false],
+["Dasun Shanaka","RR",true],
+["Dhruv Jurel","RR",false],
+["Donovan Ferreira","RR",true],
+["Jofra Archer","RR",true],
+["Lhuan-dre Pretorius","RR",true],
+["Manimaran Siddharth","RR",false],
+["Mohammed Shami","RR",false],
+["Nandre Burger","RR",true],
+["Ravi Bishnoi","RR",false],
+["Ravindra Jadeja","RR",false],
+["Riyan Parag","RR",false],
+["Sandeep Sharma","RR",false],
+["Shubham Dubey","RR",false],
+["Sushant Mishra","RR",false],
+["Vaibhav Sooryavanshi","RR",false],
+["Yash Raj Punja","RR",false],
+["Yashasvi Jaiswal","RR",false],
+["Abhinandan Singh","RCB",false],
+["Bhuvneshwar Kumar","RCB",false],
+["Devdutt Padikkal","RCB",false],
+["Jacob Duffy","RCB",true],
+["Jitesh Sharma","RCB",false],
+["Jordan Cox","RCB",true],
+["Josh Hazlewood","RCB",true],
+["Kanishk Chouhan","RCB",false],
+["Krunal Pandya","RCB",false],
+["Nuwan Thushara","RCB",true],
+["Phil Salt","RCB",true],
+["Rajat Patidar","RCB",false],
+["Rasikh Dar","RCB",false],
+["Romario Shepherd","RCB",true],
+["Suyash Sharma","RCB",false],
+["Tim David","RCB",true],
+["Venkatesh Iyer","RCB",false],
+["Vicky Ostwal","RCB",false],
+["Virat Kohli","RCB",false],
+["Yash Dayal","RCB",false],
+["Abhishek Sharma","SRH",false],
+["Aniket Verma","SRH",false],
+["Brydon Carse","SRH",true],
+["Eshan Malinga","SRH",true],
+["Harsh Dubey","SRH",false],
+["Heinrich Klaasen","SRH",true],
+["Ishan Kishan","SRH",false],
+["Khaleel Ahmed","SRH",false],
+["Krains Fuletra","SRH",false],
+["Nathan Ellis","SRH",true],
+["Nitish Kumar Reddy","SRH",false],
+["Pat Cummins","SRH",true],
+["Praful Hinge","SRH",false],
+["Sakib Hussain","SRH",false],
+["Salil Arora","SRH",false],
+["Shivang Kumar","SRH",false],
+["Smaran Ravichandran","SRH",false],
+["T. Natarajan","SRH",false]
+];
+const STAR_ROLES={'Virat Kohli':'Bat','Rohit Sharma':'Bat','Shubman Gill':'Bat','Yashasvi Jaiswal':'Bat','Ruturaj Gaikwad':'Bat','Jasprit Bumrah':'Pace','Arshdeep Singh':'Pace','Suryakumar Yadav':'Bat','Rishabh Pant':'WK','Sanju Samson':'WK','KL Rahul':'WK','Hardik Pandya':'AR','Ravindra Jadeja':'AR','Pat Cummins':'Pace','Rashid Khan':'Spin','Sunil Narine':'AR'};
+const marqueeOrder=Object.keys(STAR_ROLES);
+const FANTASY_SET=SETS.length;
+SETS[FANTASY_SET]='Fantasy · retained players';
+for(const [name,franchise,overseas] of RETAINED){
+ POOL.push({id:POOL.length,set:FANTASY_SET,name,franchise,cty:overseas?'Overseas':'India',os:overseas,role:STAR_ROLES[name]||'General',retained:true,base:2,status:'Retained',rt:STAR_ROLES[name]?8.8:6.8});
+}
+function fantasyQueue(){
+ const retained=POOL.slice(SHORTLIST_COUNT),stars=marqueeOrder.map(name=>retained.find(p=>p.name===name)).filter(Boolean);
+ const known=new Set(stars.map(p=>p.id));
+ return [...stars,...retained.filter(p=>!known.has(p.id)),...POOL.slice(0,SHORTLIST_COUNT)].map(p=>p.id);
+}
+const PHOTOS=new Set(["adilrashid", "akashdeep", "benstokes", "camerongreen", "davidmiller", "fafduplessis", "geraldcoetzee", "glennmaxwell", "jacobduffy", "jakefrasermcgurk", "jamiesmith", "jaspritbumrah", "jonnybairstow", "joshinglis", "karnsharma", "maheeshtheekshana", "mayankagarwal", "mujeeburrahman", "mustafizurrahman", "prithvishaw", "quintondekock", "rachinravindra", "rohitsharma", "shaihope", "umeshyadav", "venkateshiyer", "viratkohli", "waninduhasaranga"]);
 const pkey=n=>n.normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'');
 const photo=p=>PHOTOS.has(pkey(p.name))?'img/'+pkey(p.name)+'.jpg':null;
 const inits=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
 const IMGC={};function loadImg(p,cb){const u=photo(p);if(!u)return cb(null);if(IMGC[u])return IMGC[u].complete?cb(IMGC[u]):IMGC[u].addEventListener('load',()=>cb(IMGC[u]));const i=new Image();IMGC[u]=i;i.onload=()=>cb(i);i.onerror=()=>cb(null);i.src=u;}
 function avatar(p,cls,loading='eager'){const u=photo(p);return u?`<div class="av ${cls||''}"><img src="${u}" loading="${loading}" decoding="async" alt=""></div>`:`<div class="av mono ${cls||''}"><span>${inits(p.name)}</span></div>`;}
-const CFG0={purse:50,squad:8,os:3,timer:12,ai:false};
+const CFG0={purse:50,squad:8,os:3,timer:12,ai:false,fantasy:false};
 const QUICK_SOLO={team:'CSK',purse:25,squad:5,os:2,timer:8};
 const QUICK_NAMES=["Mayank Agarwal", "Ben Stokes", "Shai Hope", "Rachin Ravindra", "Akash Deep", "Maheesh Theekshana", "Mujeeb Ur Rahman", "Umesh Yadav"];
 const CF=()=>(G&&G.cfg)||CFG0;
@@ -579,7 +780,7 @@ let AC=null,soundOn=true,voiceOn=true,voiceStatus='';
 const auctionAudio=window.createAuctionAudio?.({
  onStatus(status){
   voiceStatus=status.voiceAvailable?'':'Spoken commentary is unavailable on this device. Captions are still on.';
-  const b=$('#vc');if(b){b.title=voiceStatus||(status.voiceName?'Dynamic commentary: '+status.voiceName:'Turn spoken commentary on or off'); if(voiceStatus&&voiceOn)feed(esc(voiceStatus));}
+  const b=$('#vc');if(b){b.title=voiceStatus||(status.voiceName?'Dynamic commentary: '+status.voiceName:'Choose a voice or mute commentary'); if(voiceStatus&&voiceOn)feed(esc(voiceStatus));}
  }
 });
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC;}
@@ -676,17 +877,18 @@ function loop(){
 let amWatcher=false,wchat=[],peer=null,conns=[],isHost=false,myId='me',myName='',roomCode='',hostConn=null,timeOff=0;
 let G=null; // authoritative state on host, mirror on clients
 let lastEv=-1;
-const PFX='iplauction27-'; // Different player IDs from earlier releases.
+const PFX='iplauction27v2-'; // Different player IDs from earlier releases.
 function newState(){return{phase:'lobby',humans:[],teams:Object.fromEntries(TEAMS.map(t=>[t.c,{purse:0,squad:[],os:0,owner:null}])),queue:[],lotIdx:-1,lot:null,bid:0,hi:null,deadline:0,ev:{id:0},log:[],sold:[],code:'',solo:false,watch:[],cfg:Object.assign({},CFG0),nb:0,paused:0};}
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 function now(){return Date.now()+timeOff;}
 function broadcast(){if(!isHost)return;const {val,...publicState}=G;const m={t:'state',s:publicState,now:Date.now()};conns.forEach(c=>{try{c.open&&c.send(m);}catch(e){}});render();}
-function hostCreate(solo,quick=false){
+function hostCreate(solo,quick=false,fantasy=false){
  if(solo&&peer){const previous=peer;peer=null;previous.destroy();}
  if(solo){hostConn=null;conns=[];roomCode='';amWatcher=false;timeOff=0;}
  isHost=true;G=newState();G.solo=!!solo;myId='host';
  if(solo){
-  G.quick=quick;G.code='SOLO';G.cfg.ai=true;
+  G.quick=quick;G.code='SOLO';G.cfg.ai=true;G.cfg.fantasy=fantasy;
+  if(fantasy)Object.assign(G.cfg,{purse:120,squad:11,os:4});
   if(quick)Object.assign(G.cfg,{purse:QUICK_SOLO.purse,squad:QUICK_SOLO.squad,os:QUICK_SOLO.os,timer:QUICK_SOLO.timer});
   G.humans=[{id:myId,name:myName,team:quick?QUICK_SOLO.team:null}];
   if(quick)startAuction();else showLobby();
@@ -764,7 +966,7 @@ function startAuction(){
  TEAMS.forEach(t=>{const tm=G.teams[t.c];tm.purse=G.cfg.purse;tm.squad=[];tm.os=0;tm.owner=null;tm.plan=makeTeamPlan();tm.off=!G.cfg.ai;});
  G.humans.forEach(h=>{if(h.team){G.teams[h.team].owner=h.id;G.teams[h.team].off=false;}});
  const quickIds=QUICK_NAMES.map(name=>POOL.find(p=>p.name===name)?.id).filter(Number.isInteger);
- G.queue=G.quick?quickIds:POOL.map(p=>p.id);G.lotIdx=-1;G.sold=[];G.log=[];nextLot();
+ G.queue=G.quick?quickIds:CF().fantasy?fantasyQueue():POOL.slice(0,SHORTLIST_COUNT).map(p=>p.id);G.lotIdx=-1;G.sold=[];G.log=[];nextLot();
  clearInterval(tickT);tickT=setInterval(hostTick,250);
 }
 function makeTeamPlan(){
@@ -882,7 +1084,7 @@ function showHome(){
  <div class="brand"><span aria-hidden="true"></span> 2027 PLAYER AUCTION</div>
  <h1 class="hero">IPL <span class="rot">Auction</span></h1>
  <p class="lede">Pick a franchise. Raise your paddle. Build a squad worth backing.</p>
- <div class="hero-actions"><button class="pool-link" type="button" id="player-list">Browse <b>295 players</b> <span aria-hidden="true">↗</span></button><button class="sample-link" id="voice-sample" type="button"><span aria-hidden="true">▸</span> Hear commentary</button></div>
+ <div class="hero-actions"><button class="pool-link" type="button" id="player-list">Browse <b>${POOL.length} players</b> <span aria-hidden="true">↗</span></button><button class="sample-link" id="voice-sample" type="button" aria-haspopup="dialog"><span aria-hidden="true">▸</span> Commentary voices</button></div>
  <span class="hero-index" aria-hidden="true">01<span>/</span>10</span>
  </div>
  <div class="marq" role="img" aria-label="${teams}"><div class="mtrack" aria-hidden="true"><div class="mgroup">${tiles}</div><div class="mgroup">${tiles}</div></div></div>
@@ -894,6 +1096,7 @@ function showHome(){
  <ul class="solo-facts" aria-label="Quick auction rules"><li><strong>8</strong><span>Player lots</span></li><li><strong>₹25 Cr</strong><span>Team purse</span></li><li><strong>8 sec</strong><span>Bid clock</span></li></ul>
  <button type="button" class="btn" id="so">Play Solo Auction</button>
  <button type="button" class="lnk" id="solo-custom">Choose team and rules</button></section>
+ <section class="card fantasy-card" aria-labelledby="fantasy-title"><div class="solo-kicker">03 / FANTASY DRAFT</div><h2 id="fantasy-title">Draft the retained stars</h2><p>Kohli, Rohit, Bumrah and the rest of the retained pool join the official shortlist. Fantasy prices, not real bids.</p><button type="button" class="btn ghost" id="fantasy-start">Set up Fantasy Draft</button></section>
  <section class="card room-card" aria-labelledby="room-title"><div class="room-kicker">02 / LIVE ROOMS</div><h2 id="room-title">Play with friends</h2>
  <label class="fl" for="nm">Your display name <span>(optional)</span></label><input class="inp" id="nm" maxlength="16" placeholder="e.g. Arjun" value="${localName()}">
  <button class="btn" id="cr">Create a live room</button>
@@ -906,31 +1109,49 @@ function showHome(){
  const nm=()=>{myName=($('#nm').value||'').trim()||'Player';saveName(myName);unlockVoice();return true;};
  $('#cr').onclick=()=>{ac();nm();$('#err').textContent='Creating room…';hostCreate(false);};
  $('#player-list').onclick=()=>openPlayerPool();
- $('#voice-sample').onclick=()=>{ac();auctionAudio?.unlock();auctionAudio?.say('Welcome to the auction. Paddles ready.',{kind:'outcome',clip:'welcome'});};
+ $('#voice-sample').onclick=e=>openCommentary(e.currentTarget);
  $('#so').onclick=()=>{myName='You';ac();unlockVoice();hostCreate(true,true);};
+ $('#fantasy-start').onclick=()=>{myName='You';ac();unlockVoice();hostCreate(true,false,true);};
  $('#solo-custom').onclick=()=>{myName='You';ac();unlockVoice();hostCreate(true);};
  $('#wt').onclick=()=>{ac();nm();const c=$('#cd').value;if(c.length<5){err('Enter the 5-letter code to watch');return;}$('#err').textContent='Opening the gallery…';clientJoin(c,true);};
  $('#jn').onclick=()=>{ac();nm();const c=$('#cd').value;if(c.length<5){err('Enter the 5-letter code');return;}$('#err').textContent='Joining '+c.toUpperCase()+'…';clientJoin(c);};
 }
+function openCommentary(trigger){
+ const dlg=el('dialog','player-pool voice-dialog');dlg.setAttribute('aria-labelledby','commentary-title');
+ dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">AUCTION AUDIO</div><h2 id="commentary-title">Commentary</h2></div><form method="dialog"><button class="btn ghost">Close</button></form></div>
+ <div class="pool-search"><label for="commentary-style">Voice style</label><select class="inp" id="commentary-style"><option value="matchday">Matchday · clear and measured</option><option value="radio">Radio · warm and lively</option></select></div>
+ <div class="row"><button class="btn ghost" type="button" id="commentary-preview">Play sample</button><button class="btn ghost" type="button" id="commentary-toggle"></button></div><p>Free, original synthetic voices. Live names and prices may use your device’s voice. Captions stay on.</p>`;
+ document.body.append(dlg);
+ const style=$('#commentary-style',dlg),preview=$('#commentary-preview',dlg),toggle=$('#commentary-toggle',dlg);
+ style.value=auctionAudio?.getProfile()||'matchday';
+ function paint(){toggle.textContent=voiceOn?'Mute commentary':'Unmute commentary';const b=$('#vc');if(b)b.textContent=voiceOn?'Commentary':'Commentary off';}
+ style.onchange=()=>auctionAudio?.setProfile(style.value);
+ preview.onclick=()=>{const selected=style.value;void auctionAudio?.unlock()?.then(()=>{if(dlg.open&&auctionAudio.getProfile()===selected)auctionAudio.say('Welcome to the auction. Paddles ready.',{kind:'outcome',clip:'welcome'});});};
+ toggle.onclick=()=>{voiceOn=!voiceOn;if(!voiceOn)auctionAudio?.stopSpeech();else unlockVoice();paint();};
+ dlg.addEventListener('close',()=>{dlg.remove();trigger?.focus();},{once:true});paint();dlg.showModal();style.focus();
+}
 function openPlayerPool(){
  const dlg=el('dialog','player-pool');
  dlg.setAttribute('aria-labelledby','pool-title');
- dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">2027 AUCTION</div><h2 id="pool-title">Player shortlist</h2></div><form method="dialog"><button class="btn ghost" aria-label="Close player shortlist">Close</button></form></div>
+ dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">2027 AUCTION</div><h2 id="pool-title">Player pool</h2></div><form method="dialog"><button class="btn ghost" aria-label="Close player pool">Close</button></form></div>
  <div class="pool-search"><label for="pool-q">Find a player</label><input class="inp" id="pool-q" type="search" placeholder="Name or country" autocomplete="off"></div>
- <p><span id="pool-count" aria-live="polite"></span> · <a href="${ROSTER_SOURCE}" target="_blank" rel="noopener">Official IPL list ↗</a></p>
+ <label class="pool-scope" for="pool-scope">List <select id="pool-scope"><option value="all">All players</option><option value="official">Official shortlist</option><option value="retained">Retained players</option></select></label>
+ <p><span id="pool-count" aria-live="polite"></span> · <a href="${ROSTER_SOURCE}" target="_blank" rel="noopener">Official shortlist ↗</a> · <a href="${RETENTIONS_SOURCE}" target="_blank" rel="noopener">Retentions ↗</a></p>
  <ol class="pool-results" aria-label="Shortlisted players"></ol>
  <button class="btn ghost" id="pool-more" type="button">Show more players</button>`;
  document.body.append(dlg);
  const input=$('#pool-q',dlg),more=$('#pool-more',dlg),list=$('.pool-results',dlg);
+ const scope=$('#pool-scope',dlg);
  let limit=24;
  function draw(){
   const q=input.value.toLowerCase().trim();
-  const items=POOL.filter(p=>!q||`${p.name} ${p.cty} ${ROLEN[p.role]}`.toLowerCase().includes(q));
-  list.innerHTML=items.slice(0,limit).map(p=>`<li>${avatar(p,'sm','lazy')}<span><strong>${esc(p.name)}</strong><small>${esc(p.cty)} · ${ROLEN[p.role]}</small></span><b>${fmt(p.base)}</b></li>`).join('');
-  $('#pool-count',dlg).textContent=items.length+' of '+POOL.length+' players';
+  const universe=scope.value==='retained'?POOL.slice(SHORTLIST_COUNT):scope.value==='official'?POOL.slice(0,SHORTLIST_COUNT):POOL;
+  const items=universe.filter(p=>!q||`${p.name} ${p.cty} ${ROLEN[p.role]} ${p.franchise||''}`.toLowerCase().includes(q));
+  list.innerHTML=items.slice(0,limit).map(p=>`<li>${avatar(p,'sm','lazy')}<span><strong>${esc(p.name)}</strong><small>${p.retained?'Retained · '+p.franchise:esc(p.cty)+' · '+ROLEN[p.role]}</small></span><b>${p.retained?'Fantasy':fmt(p.base)}</b></li>`).join('');
+  $('#pool-count',dlg).textContent=items.length+' of '+universe.length+' players';
   more.hidden=items.length<=limit;
  }
- input.addEventListener('input',()=>{limit=24;draw();});
+ const reset=()=>{limit=24;draw();};input.addEventListener('input',reset);scope.addEventListener('change',reset);
  more.addEventListener('click',()=>{const before=limit;limit+=24;draw();const next=list.children[before];if(next){next.tabIndex=-1;next.focus();}});
  dlg.addEventListener('close',()=>{dlg.remove();$('#player-list')?.focus();},{once:true});
  draw();dlg.showModal();input.focus();
@@ -949,9 +1170,10 @@ function showLobby(){
  const cfg=G.cfg,canStart=allPicked&&(cfg.ai||picked>=2);
  const seg=(k,vals,lab)=>`<div class="seg" data-k="${k}">${vals.map(v=>`<button data-v="${v}" class="${cfg[k]===v?'on':''}" ${isHost?'':'disabled'}>${lab?lab(v):v}</button>`).join('')}</div>`;
  lobbyEl.innerHTML=`<div class="card">
- ${G.solo?'<div class="solo-setup"><button type="button" class="lnk" id="solo-back">Back to modes</button><div><div class="lbl">Choose your settings</div><h2>Solo Auction</h2></div><p class="mut">Choose your franchise and bid on the 295 players in the published shortlist.</p></div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
+ ${G.solo?'<div class="solo-setup"><button type="button" class="lnk" id="solo-back">Back to modes</button><div><div class="lbl">Choose your settings</div><h2>Solo Auction</h2></div><p class="mut">Choose your franchise and player pool.</p></div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
  <div class="lbl" style="margin-top:16px">Rules ${isHost?'':'(set by host)'}</div>
  <div class="opts">
+  <div class="opt" style="grid-column:1/-1"><label>Player pool</label>${seg('fantasy',[false,true],v=>v?'Fantasy Draft':'Official 2027')}</div>
   <div class="opt" style="grid-column:1/-1"><label>Purse · same for every team</label>${seg('purse',[25,50,90,120],v=>'₹'+v)}</div>
   <div class="opt"><label>Squad size</label>${seg('squad',[5,8,11])}</div>
   <div class="opt"><label>Overseas max</label>${seg('os',[2,3,4])}</div>
@@ -975,7 +1197,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 let hudBuilt=false;
 function buildHUD(){
  hudBuilt=true;document.querySelectorAll('.scr').forEach(x=>x.remove());lobbyEl=null;
- UI.innerHTML=`<div class="top"><div class="pill"><span class="dot"></span>${G.solo?'SOLO AUCTION':'LIVE · '+G.code}</div><div class="pill" id="wc">👀 0</div><div class="pill" id="lotn">Lot 1/${G.queue.length||POOL.length}</div><div class="row" style="flex:none;gap:6px"><button class="pill" id="vc" aria-pressed="true" title="Turn auctioneer commentary on or off">Commentary</button><button class="pill" id="snd" aria-pressed="true" title="Turn sound effects on or off">Sound</button><button class="pill" id="tms" style="cursor:pointer">Teams</button></div></div>
+ UI.innerHTML=`<div class="top"><div class="pill"><span class="dot"></span>${G.solo?(CF().fantasy?'FANTASY DRAFT':'SOLO AUCTION'):'LIVE · '+G.code}</div><div class="pill" id="wc">👀 0</div><div class="pill" id="lotn">Lot 1/${G.queue.length||POOL.length}</div><div class="row" style="flex:none;gap:6px"><button class="pill" id="vc" aria-haspopup="dialog" title="Choose a voice or mute commentary">${voiceOn?'Commentary':'Commentary off'}</button><button class="pill" id="snd" aria-pressed="true" title="Turn sound effects on or off">Sound</button><button class="pill" id="tms" style="cursor:pointer">Teams</button></div></div>
  <div class="auc" id="say"></div><div class="comm"><span class="mic">LIVE</span><span class="t" id="cm" aria-live="polite">—</span></div><div class="mid"></div>
  <div class="bidbox"><div class="pinfo"><div id="pav"></div><div style="flex:1;min-width:0"><div class="pname" id="pn">—</div><div class="pmeta" id="pm"></div></div>
  <div class="ring"><svg width="58" height="58"><circle cx="29" cy="29" r="25" stroke="rgba(255,255,255,.1)" stroke-width="5" fill="none"/><circle id="rg" cx="29" cy="29" r="25" stroke="#E9C46A" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="0"/></svg><b id="cd">10</b></div></div>
@@ -988,12 +1210,7 @@ function buildHUD(){
  else $('#bb').onclick=()=>{ac();if(bidOpen())send({t:'bid',lotIdx:G.lotIdx,amount:nextAmt()});if(navigator.vibrate)navigator.vibrate(15);};
  $('#tms').onclick=()=>openTeams(myTeam());
  $('#strip').onclick=e=>{const b=e.target.closest('[data-roster]');if(b)openTeams(b.dataset.roster);};
- $('#vc').onclick=e=>{
-  voiceOn=!voiceOn;const b=e.currentTarget;
-  b.setAttribute('aria-pressed',String(voiceOn));b.textContent=voiceOn?'Commentary':'Commentary off';
-  if(voiceOn)unlockVoice('The auctioneer is back on the mic.');
-  else {auctionAudio?.stopSpeech?.();window.speechSynthesis?.cancel();}
- };
+ $('#vc').onclick=e=>openCommentary(e.currentTarget);
  const pz=$('#pz');if(pz)pz.onclick=()=>togglePause();
  UI.querySelectorAll('.reacts button').forEach(b=>b.onclick=()=>{if(amWatcher)send({t:'wreact',e:b.dataset.e});else send({t:'react',e:b.dataset.e});if(navigator.vibrate)navigator.vibrate(8);});
  $('#snd').onclick=e=>{
@@ -1068,7 +1285,7 @@ function unlockVoice(welcome){auctionAudio?.unlock(voiceOn?welcome:undefined);}
 const spokenAmounts=t=>t.replace(/(\d+) crore (\d+) lakh/g,'$1 crore and $2 lakh');
 function speak(t,kind='bid',clip=null,after=''){if(voiceOn)auctionAudio?.say(spokenAmounts(t),{kind,clip,after:spokenAmounts(after)});}
 function comm(t,spk,say2,kind='intro',clip=null,after=''){const c=$('#cm');if(c)c.textContent=t;if(spk)speak(t,kind,clip,after);else if(say2)speak(say2,'bid');}
-function lineLot(p){const r=ROLEN[p.role].toLowerCase(),o=p.os?`overseas ${r} from ${CTY[p.cty]||p.cty}`:`Indian ${r}`;
+function lineLot(p){if(p.retained)return `Next up. ${p.name}, from the ${TM[p.franchise].n} retention list. Fantasy opening price: two crore rupees.`;const r=ROLEN[p.role].toLowerCase(),o=p.os?`overseas ${r} from ${CTY[p.cty]||p.cty}`:`Indian ${r}`;
  const open=pick(['Next up.','Here comes our next player.','Lot number '+(G.lotIdx+1)+'.']);
  return `${open} ${p.name}, ${o}. Opening price: ${words(p.base)} rupees.`;}
 function lineBid(e){const p=G.lot;if(!p)return{t:''};const T=TM[e.team].n,a=words(e.amt),x=e.amt/p.base;

@@ -4,7 +4,7 @@
  const root=path.join(__dirname,'..'); const source=fs.readFileSync(path.join(root,'game.js'),'utf8');
  const main=source.replace(/\/\* ---------- BOOT ---------- \*\/[\s\S]*$/, `
  render=()=>{}; showLobby=()=>{};
- globalThis.auction={hostCreate,placeBid,togglePause,getState:()=>G,nextAmt,photo,POOL,aiValue,rivalCandidates};
+ globalThis.auction={hostCreate,placeBid,togglePause,getState:()=>G,startAuction,pickTeam,nextAmt,photo,POOL,aiValue,rivalCandidates};
  })();`);
  assert.ok(main!==source,'The test seam found the actual script bootstrap');
  let daytime=1e9,num=0;
@@ -24,10 +24,11 @@
  const context=vm.createContext({window:{},document:mockDoc,location:{search:''},URLSearchParams,console,Date:VirtualDate,setTimeout:(fn,ms)=>add(fn,ms,false),setInterval:(fn,ms)=>add(fn,ms,true),clearTimeout:clear,clearInterval:clear});
  vm.runInContext("Math.random=()=>0.5;\n"+main,context,{filename:'game.js'});
  const app=context.auction;
- assert.equal(app.POOL.length,295);
- assert.equal(new Set(app.POOL.map(p=>p.serial)).size,295);
- assert.equal(new Set(app.POOL.map(p=>p.set)).size,40);
- assert.equal(app.POOL.filter(p=>p.os).length,81);
+ assert.equal(app.POOL.length,479);
+ assert.equal(app.POOL.filter(p=>p.retained).length,184);
+ assert.equal(new Set(app.POOL.filter(p=>!p.retained).map(p=>p.serial)).size,295);
+ assert.equal(new Set(app.POOL.filter(p=>!p.retained).map(p=>p.set)).size,40);
+ assert.equal(app.POOL.filter(p=>p.os&&!p.retained).length,81);
  assert.equal(app.POOL.find(p=>p.name==='Ben Stokes').base,2);
  assert.equal(app.POOL.find(p=>p.name==='Mayank Agarwal').base,.75);
  app.hostCreate(true,true);
@@ -69,6 +70,14 @@
  app.hostCreate(true,false);
  assert.equal(app.getState().phase,'lobby','Custom solo retains its settings and team choice');
  assert.equal(app.getState().humans[0].team,null);
+ app.hostCreate(true,false);app.pickTeam('host','CSK');app.startAuction();
+ assert.equal(app.getState().queue.length,295);
+ // Reloading starts a distinct room. Keep the virtual checks independent of this room's timers.
+ clock.advance(15_000_000);
+ app.hostCreate(true,false,true);app.pickTeam('host','CSK');app.startAuction();
+ assert.equal(app.getState().queue.length,479);
+ assert.equal(app.getState().lot.name,'Virat Kohli');
+ clock.advance(25_000_000);
  app.hostCreate(true,true);
  assert.equal(app.getState().lotIdx,0,'A new quick match begins at lot one');
  const restart=app.getState();

@@ -276,3 +276,13 @@ body .hero-actions{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;p
 body .sample-link{border:0;background:none;color:var(--mut);font-size:.84rem;min-height:40px;padding:6px 2px;cursor:pointer;}
 body .sample-link span,body .sample-link:hover{color:var(--gold);}
 body .home .foot a{color:var(--mut);text-underline-offset:3px;}
+body .match-modes .fantasy-card{grid-column:1/-1;display:grid;gap:8px;align-items:start;border-left:2px solid var(--gold);background:#142232;}
+body .fantasy-card h2{margin:0;letter-spacing:-.045em;font-size:1.45rem;}
+body .fantasy-card p{margin:0;color:var(--mut);font-size:.88rem;line-height:1.45;}
+body .fantasy-card .btn{margin-top:4px;}
+body .pool-scope{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.85rem;}
+body .pool-scope select{min-height:36px;border:1px solid var(--panel-edge);border-radius:6px;background:#19293a;color:var(--txt);padding:4px 8px;}
+@media(min-width:780px){body .match-modes .fantasy-card{grid-template-columns:minmax(0,1fr) minmax(175px,.33fr);align-items:center;}body .fantasy-card .solo-kicker,body .fantasy-card h2,body .fantasy-card p{grid-column:1;}body .fantasy-card .btn{grid-column:2;grid-row:1/4;}}
+body .voice-dialog .row{gap:8px;margin-top:12px;flex-wrap:wrap;}
+body .voice-dialog .row .btn{flex:1;min-width:115px;}
+body .voice-dialog select{display:block;width:100%;color:var(--txt);margin-top:6px;}

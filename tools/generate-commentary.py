@@ -7,6 +7,7 @@ import subprocess, tempfile, sys
 import soundfile as sf
 from kokoro_onnx import Kokoro
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)
+voice=sys.argv[2] if len(sys.argv)>2 else 'bm_george'
 audio=Kokoro('kokoro-v1.0.onnx','voices-v1.0.bin')
 phrases={
  'welcome':'Welcome to the auction. Paddles ready.',
@@ -27,7 +28,7 @@ phrases={
 }
 with tempfile.TemporaryDirectory() as d:
  for key,line in phrases.items():
-  x,sr=audio.create(line,voice='bm_george',speed=1.03,lang='en-gb')
+  x,sr=audio.create(line,voice=voice,speed=(1.0 if voice=='bf_emma' else 1.03),lang='en-gb')
   tmp=Path(d)/'take.wav';sf.write(tmp,x,sr)
   subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(tmp),'-af','loudnorm=I=-17:LRA=7:TP=-1.5','-ac','1','-ar','24000','-b:a','48k',str(out/(key+'.mp3'))],check=True)
   print(key,round(len(x)/sr,2),flush=True)
