@@ -28,6 +28,14 @@ Friends who just want to follow along can choose **Join room → Watch auction**
 - A small 3D auction hall in the background
 - Pause, automatic reconnect, a live bid log, and a solo mode for practice
 
+## Commentary
+
+Open the microphone button to preview an English voice, adjust speed or switch to Highlights. The automatic announcer prefers natural-sounding voices when the browser offers them, with a preference for Indian English among similar options. Voice availability and quality vary by browser. Captions work without a speech engine.
+
+During a live auction the host can select **Commentate live** to speak to all participants, including spectators. This requires HTTPS or localhost and microphone permission. Only the host sends audio. The game does not record it. Microphone audio continues during pauses. Select **Mic live · Stop** to finish broadcasting. Muting your speakers only controls what you hear.
+
+The live commentary stream uses an additional direct connection per listener. A guest can tap **Hear host** if autoplay is blocked. Automatic calls resume when the host stops. The room owner needs sufficient upload bandwidth for the number of people listening.
+
 ## Running it yourself
 
 It's plain HTML and JavaScript with no build step. Serve the folder with anything:
@@ -55,7 +63,7 @@ node auction.test.cjs
 node rooms.test.cjs
 ```
 
-For a browser check, install Playwright locally and run the following commands. The test uses Chromium data channels with a local signaling stub. It exercises solo play, live bids, spectator chat, pause, rejoining after a reload and settlement. It does not call the public broker.
+For a browser check, install Playwright locally and run the following commands. The test uses Chromium data channels with a local signaling stub. It exercises solo play, live microphone delivery with synthetic test audio, mute and stop, live bids, spectator chat, pause, rejoining after a reload and settlement. It does not call the public broker.
 
 ```sh
 npm install --no-save --package-lock=false playwright

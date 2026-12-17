@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),assert=require('node:assert');
 const errors=[],peers=new Map();
 (async()=>{
-const browser=await chromium.launch({executablePath:process.env.TEST_CHROME||undefined,args:['--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns']});
+const browser=await chromium.launch({executablePath:process.env.TEST_CHROME||undefined,args:['--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns']});
 try{
 let seq=0;
 async function open(width=1366,height=820,motion=false){
@@ -27,6 +27,18 @@ async function open(width=1366,height=820,motion=false){
   const RTC=window.RTCPeerConnection;
   window.RTCPeerConnection=class extends RTC{constructor(opts){super({...opts,iceServers:[]});}};
  });
+ // Exercise voice selection without relying on installed speech packs.
+ if(motion)await p.addInitScript(()=>{
+  const voices=[
+   {name:'System',lang:'en-US',voiceURI:'system',default:true},
+   {name:'Natural India',lang:'en-IN',voiceURI:'india'}
+  ];
+  window.calls=[];
+  Object.defineProperty(window,'speechSynthesis',{value:{
+   getVoices:()=>voices,cancel(){},speak(u){window.calls.push([u.text,u.voice?.name,u.rate]);u.onstart?.();u.onend?.({});}
+  }});
+  window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+ });
  await p.goto('http://localhost/');await p.click('#snd');return p;
 }
 async function snap(p,n){
@@ -37,7 +49,16 @@ async function snap(p,n){
 }
 const a=await open(1366,820,true);
 await snap(a,'desktop');
-await a.click('#help');await a.keyboard.press('Escape');await a.fill('#nm','Siva');await a.click('#so');await a.click('[data-t=CSK]');await snap(a,'lobby');await a.click('#go');await a.waitForTimeout(2500);await snap(a,'arena');
+await a.click('#vc');await snap(a,'voice');
+await a.selectOption('#pace','0.9');await a.selectOption('#calls','highlights');
+await a.click('#previewVoice');
+assert.deepEqual(await a.evaluate(()=>window.calls.at(-1).slice(1)),['Natural India',0.9]);
+await a.selectOption('#speaker','system');await a.click('#previewVoice');
+assert.equal(await a.evaluate(()=>window.calls.at(-1)[1]),'System');
+await a.click('#audioClose');await a.click('#vc');
+assert.equal(await a.inputValue('#pace'),'0.9');assert.equal(await a.inputValue('#calls'),'highlights');
+await a.click('#audioClose');
+await a.click('#help');await a.keyboard.press('Escape');await a.fill('#nm','Siva');await a.click('#so');await a.click('[data-t=CSK]');await snap(a,'lobby');await a.click('#go');await a.waitForTimeout(2500);await snap(a,'arena');assert(await a.evaluate(()=>window.calls.some(([t])=>t.includes('crore')&&!t.startsWith('Two crore with'))));
 await a.click('#pz');await a.click('#sim');await a.click('#sim');await a.waitForSelector('.results');await a.waitForTimeout(3300);assert(await a.isVisible('.results'));await a.close();
 const b=await open(390,844);await snap(b,'phone');await b.fill('#nm','Host');await b.click('#cr');await b.waitForSelector('#copy');
 const code=(await b.innerText('#copy')).trim();console.log('created',code);
@@ -48,8 +69,25 @@ async function join(name,watch){
 const c=await join('Guest'),d=await join('Fan',true);
 await c.click('[data-t=MI]');await b.click('#go');await c.waitForSelector('#bb:enabled');await c.click('#bb');await b.waitForSelector('#hb .chip');
 assert.equal(await b.innerText('#hb'),'MI');await b.click('#bb');await b.click('#pz');await d.waitForFunction(()=>document.querySelector('#result')?.textContent==='Paused');await snap(d,'fan');await d.fill('#wi','Love it');await d.click('#ws');await d.waitForSelector('.wm');
+// Fake microphone only. Check the one-way audio path and tear down both receivers.
+await b.click('#vc');await b.click('#hostMic');
+await b.waitForFunction(()=>document.querySelector('#hostMic')?.textContent.includes('Stop live'));
+await b.click('#audioClose');
+for(const guest of [c,d]){
+ await guest.waitForFunction(()=>document.querySelector('#hostSound').srcObject?.getAudioTracks()[0]?.readyState==='live');
+ assert(await guest.evaluate(()=>document.querySelector('#hostSound').muted));
+ await guest.click('#audioFlag');
+ await guest.waitForFunction(()=>document.querySelector('#audioFlag').textContent==='Host live');
+}
+await snap(b,'liveMic');
+await b.click('#audioFlag');
+for(const guest of [c,d]){
+ await guest.waitForFunction(()=>!document.querySelector('#hostSound').srcObject);
+ await guest.click('#snd');
+}
+console.log('One-way host audio reached bidder and gallery. Stop and mute passed.');
 await b.click('#pz');await snap(c,'mobilebid');await c.click('#tms');await c.click('#cls');
 await c.reload();await c.click('#join');await c.fill('#cd',code);await c.click('#cr');await c.waitForSelector('#mp .chip');assert.equal(await c.innerText('#mp .chip'),'MI');
-await b.waitForFunction(()=>document.querySelector('#result')?.textContent==='Sold to CSK',null,{timeout:15000});console.log('reconnected, sale verified');assert.deepEqual(errors,[]);
+await b.waitForFunction(()=>document.querySelector('#result')?.textContent==='Sold to CSK',null,{timeout:15000});await snap(b,'sold');console.log('reconnected, sale verified');assert.deepEqual(errors,[]);
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

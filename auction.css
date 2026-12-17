@@ -243,3 +243,71 @@ fieldset{border:0;padding:0;min-width:0;margin:20px 0 0}
 @media(max-width:830px){.landing{min-height:auto}}
 @media(max-width:540px){.mobileBreak{display:block}.pitch p{width:100%}}
 @media(max-height:680px) and (max-width:830px){#stage{min-height:126px}#portrait .av{max-height:112px}.comm{min-height:46px;padding:6px 10px}}
+
+/* Commentary desk and auction cues */
+#audioPanel{max-width:420px;padding:24px}
+#audioPanel .audioRow{margin:20px 0;border-block:1px solid var(--line);padding:10px 0}
+.audioRow label{margin:0}
+.audioRow input{width:22px;height:22px;accent-color:var(--lime)}
+#audioPanel select{width:100%;padding:11px 9px;color:inherit;background:#0a1420;border:1px solid #425574;border-radius:9px;font:inherit;margin-bottom:16px}
+#audioPanel p{font-size:13px;margin:12px 0 16px}
+#audioPanel #voiceNote{margin-bottom:0}
+#previewVoice,#hostMic{width:100%}
+#vc.onAir,#audioFlag,.stopMic{background:#b52238;color:#fff;border-color:#fb7786}
+#vc.onAir{box-shadow:0 0 0 3px #ff455630}
+#cm{flex:1;min-width:0}
+#audioFlag{font-size:13px;min-height:36px;padding:4px 9px;flex:none}
+.wave{display:flex;align-items:center;gap:3px;height:22px}
+.wave i{background:var(--lime);width:3px;height:5px;border-radius:3px}
+.wave i:nth-child(even){height:11px;animation-delay:-.27s!important}
+.wave i:nth-child(3){height:18px;animation-delay:-.18s!important}
+.talking .wave i{animation:beat .42s ease-in-out infinite alternate}
+@keyframes beat{from{transform:scaleY(.4)}to{transform:scaleY(1.35)}}
+#next,#lastCall,#bidRibbon{position:absolute;pointer-events:none;background:#07111feb;color:#e4ecfb;border:1px solid #ffffff26;border-radius:8px;font-size:13px;font-weight:650;box-shadow:0 6px 30px #0004}
+#next{top:14px;left:14px;padding:6px 10px}
+#bidRibbon,#lastCall{bottom:7%;padding:8px 14px}
+#bidRibbon{opacity:0;border-left:4px solid var(--club);font-variant-numeric:tabular-nums}
+#bidRibbon .chip{margin-right:6px}
+#bidRibbon.active{animation:raise 1.65s var(--ease) both}
+#lastCall{display:none;color:white;background:#992432}
+.urgent #lastCall:not(:empty){display:block;animation:rise .32s var(--ease)}
+.ring.urgent{color:#ff8d92;animation:pulseClock 1s ease-in-out infinite}
+@keyframes pulseClock{45%{transform:scale(1.09)}}
+@keyframes raise{0%{opacity:0;transform:translateY(12px) scale(.95)}16%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+.saleNote{letter-spacing:.12em;font-size:12px;text-transform:uppercase;font-weight:700;color:#d8e0ef;margin:8px}
+.confetti{position:absolute;left:50%;top:52%;height:13px;width:6px;border-radius:1px;pointer-events:none}
+.sold{overflow:hidden}
+.sold .sc{z-index:1}
+.sold .sa{animation:rise .5s .2s var(--ease) both}
+.sold .sn{margin:4px 0}
+#stage{isolation:isolate;overflow:hidden}
+#stage #gl{z-index:-1}
+#result:not(:empty){z-index:3}
+#stage .av{animation:rise .5s var(--ease)}
+#next:empty{display:none}
+@media(max-width:830px){
+ #next{font-size:11px;top:6px;left:6px;padding:3px 7px}
+ #bidRibbon,#lastCall{bottom:4%;padding:5px 10px}
+ .comm{gap:8px}
+ .wave{gap:2px}
+ .wave i{width:2px}
+}
+@media(max-width:420px){
+ .home header .brand span{display:none}
+ #audioPanel{padding:18px}
+ #audioFlag{white-space:normal;max-width:80px}
+ .home header .brand{font-size:17px}
+}
+@media(max-height:560px){
+ .sc .av,.iw .iph{display:none}
+ .stamp,.sa,.sn{font-size:32px}
+}
+
+#airStop{position:fixed;z-index:120;top:max(8px,env(safe-area-inset-top));right:12px;background:#af1734;box-shadow:0 2px 22px #0007;color:white;border:1px solid #ff7886}
+#airStop:hover:not(:disabled){background:#8f1032}
+body:not(:has(.intro,.sold)) #airStop{display:none}
+@media(max-width:360px){
+ .live #tms .ico{display:none}
+ .live #wc{gap:3px}
+ .live #tms{padding:0 7px}
+}

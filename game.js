@@ -74,7 +74,7 @@ const CFG0={purse:50,squad:8,os:3,timer:12,ai:false};
 const CF=()=>(G&&G.cfg)||CFG0;
 
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-document.body.innerHTML='<canvas id="gl"></canvas><div id="ui"></div><div class="flash" id="flash"></div><div class="toast" id="toast"></div><div id="status" role="status" hidden></div><div id="notice" role="status" hidden></div><dialog class="sheet" id="sheet"></dialog>';
+document.body.innerHTML='<canvas id="gl"></canvas><div id="ui"></div><div class="toast" id="toast"></div><div id="status" role="status" hidden></div><div id="notice" role="status" hidden></div><dialog class="sheet" id="sheet"></dialog><dialog id="audioPanel"></dialog><audio id="hostSound" playsinline></audio><button id="airStop" hidden>Mic live · Stop</button>';
 const UI=$('#ui');
 
 /* ---------- AUDIO ---------- */
@@ -82,7 +82,7 @@ let AC=null,soundOn=true;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function tone(f,d,type='sine',v=.15,slide){const a=ac();if(!a||!soundOn)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d);}
 function noise(d,v=.3,lp=800){const a=ac();if(!a||!soundOn)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;const g=a.createGain();g.gain.value=v;s.connect(f).connect(g).connect(a.destination);s.start();}
-const SND={bid(){tone(880,.09,'triangle',.12);tone(1320,.12,'sine',.06);},tick(){tone(1000,.05,'square',.04);},gavel(){tone(120,.35,'sine',.5,40);noise(.25,.5,600);setTimeout(()=>noise(1.6,.18,2500),120);},unsold(){tone(300,.4,'sawtooth',.06,120);},lot(){tone(523,.12,'sine',.08);setTimeout(()=>tone(784,.18,'sine',.08),110);}};
+const SND={bid(){tone(880,.09,'triangle',.12);tone(1320,.12,'sine',.06);},tick(){tone(1000,.05,'square',.04);},gavel(){tone(120,.35,'sine',.5,40);noise(.25,.5,600);setTimeout(()=>{tone(392,.28,'sine',.065);tone(494,.32,'sine',.045);tone(587,.48,'sine',.06);},140);},unsold(){tone(300,.4,'sawtooth',.06,120);},lot(){tone(523,.12,'sine',.08);setTimeout(()=>tone(784,.18,'sine',.08),110);}};
 
 /* ---------- 3D ---------- */
 let R,S,CAM,cardMesh,cardTex,cardCv,paddles={},gavel,parts,shake=0,clock;
@@ -222,6 +222,7 @@ function broadcast(){
  render();
 }
 function stopConnection(){
+ if(receiving)stopListening();
  attempt++;
  clearTimeout(timeout);
  clearInterval(heartbeat);
@@ -270,7 +271,7 @@ function hostCreate(solo,tries=0){
   const timer=setTimeout(()=>{if(!c.seat)c.close();},12000);
   c.on('data',d=>{if(seq===attempt&&c.open)onHostMsg(c,d);});
   const cleanup=()=>{
-   clearTimeout(timer);
+   clearTimeout(timer);dropStream(c);
    if(seq!==attempt||!conns.includes(c))return;
    conns=conns.filter(other=>other!==c);
    if(c.viewer)G.watch=G.watch.filter(w=>w.id!==c.seat);
@@ -305,7 +306,7 @@ function admit(c,d){
   c.seat=old.id;
   const previous=conns.find(x=>x.seat===old.id);
   conns=conns.filter(x=>x!==previous);
-  previous?.close();
+  if(previous){dropStream(previous);previous.close();}
   old.left=false;
   notify(old.name+' reconnected');
  }else{
@@ -325,6 +326,7 @@ function onHostMsg(c,d){
  if(!c.seat){if(d.t==='join')admit(c,d);return;}
  if(!conns.includes(c))return;
  c.seen=now();
+ if(d.t==='listen'){shareWith(c);return;}
  if(d.t==='ping')return deliver(c,{t:'pong',sent:d.sent,now:now()});
  if(c.viewer){
   if(!['wchat','wreact'].includes(d.t)||now()-c.lastPost<600)return;
@@ -349,6 +351,7 @@ function clientJoin(code,watch){
  catch{resumeKey=resumeKey||randomKey();}
  const seq=attempt;
  const client=peer=new Peer();
+ listenForHost(client);
  function lost(){
   if(seq!==attempt||G?.phase==='done')return;
   if(!G)return failed('Could not reach room '+code+'. Check the code and your connection.');
@@ -381,9 +384,15 @@ function clientJoin(code,watch){
    }
    if(d.t==='error'){notify(d.msg);return;}
    if(d.t==='state'){
+    const connectedBefore=connected;
     clearTimeout(timeout);retries=0;connected=true;status();
     timeOff=d.now+latency-Date.now();
-    G=d.s;render();return;
+    const request=d.s.onAir&&(!G?.onAir||!connectedBefore);
+    G=d.s;
+    if(!G.onAir&&receiving)stopListening();
+    render();
+    if(request)deliver(c,{t:'listen'});
+    return;
    }
    if((d.t==='react'||d.t==='wreact')&&REACTS.includes(d.e))showReact(d.e,d.team);
    if(d.t==='wchat'&&amWatcher){wchat.push(d);wchat=wchat.slice(-30);drawChat();}
@@ -486,7 +495,7 @@ function hostTick(){
   G.lot=null;broadcast();advanceT=setTimeout(nextLot,3200);
  }
 }
-function endAuction(){clearTimeout(advanceT);G.paused=0;G.phase='done';G.lot=null;clearInterval(tickT);clearTimeout(aiT);ev('done');broadcast();}
+function endAuction(){clearTimeout(advanceT);G.paused=0;G.phase='done';G.onAir=false;G.lot=null;clearInterval(tickT);clearTimeout(aiT);ev('done');broadcast();}
 function simRest(){ // solo only: fast-forward
  if(!isHost||!G.solo||G.phase!=='auction')return;
  clearTimeout(advanceT);G.paused=0;clearTimeout(aiT);clearInterval(tickT);
@@ -517,10 +526,12 @@ const icons={
 };
 const icon=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
 const brand=`<a class="brand" href="${esc(location.pathname)}" aria-label="IPL Mini Auction home"><svg viewBox="0 0 56 40" aria-hidden="true"><path fill="currentColor" d="M1 11h18l-4 5H7zm0 9h13v4H5zm6 9h9l4 5h-8z"/><circle cx="35" cy="20" r="18" fill="currentColor"/><path d="M20 28Q39 31 42 4M24 34Q44 32 47 7" stroke="#08101b" stroke-width="2" fill="none" stroke-dasharray="4 2"/></svg>IPL <span>MINI AUCTION</span></a>`;
-const soundBtn=`<button class="outline" id="snd" aria-label="Sound" title="Sound"></button>`;
+const soundBtn=`<button id="vc" class="outline" aria-label="Commentary settings" title="Commentary settings">${icon('mic')}</button><button class="outline" id="snd" aria-label="Sound" title="Sound"></button>`;
 const nav=(content='')=>`<header>${brand}<div class="actions">${content}${soundBtn}</div></header>`;
 function soundControls(){
  const button=$('#snd');
+ $('#vc').onclick=()=>microphone?stopHostMic():openAudio();
+ audioState();
  function update(){
   button.innerHTML=icon(soundOn?'sound':'muted');
   button.setAttribute('aria-pressed',soundOn);
@@ -528,7 +539,8 @@ function soundControls(){
  update();
  button.onclick=()=>{
   soundOn=!soundOn;update();
-  if(!soundOn)window.speechSynthesis?.cancel();else tone(580,.1);
+  if(!soundOn){silence();if(microphone)notify('Speakers muted. Your microphone is still live.');}else tone(580,.1);
+  audioState();
  };
 }
 function help(){
@@ -677,12 +689,12 @@ function showLobby(){
 function buildHUD(){
  hudBuilt=true;document.querySelectorAll('.scr').forEach(x=>x.remove());lobbyEl=null;
  UI.innerHTML=`<div class="scr live">
- ${nav(`<span id="wc"></span><button class="outline" id="vc" title="Auctioneer voice" aria-label="Auctioneer voice" aria-pressed="${voiceOn}">${icon('mic')}</button><button class="outline" id="tms">${icon('users')} Teams</button>`)}
+ ${nav(`<span id="wc"></span><button class="outline" id="tms">${icon('users')} Teams</button>`)}
  <main class="floor"><section class="hall">
  <div class="between"><div class="eyebrow"><i></i>${G.solo?'Practice':'Live · '+G.code}</div><b id="lotn"></b></div>
  <div class="progress"><div></div></div>
- <div id="stage"><div id="portrait"></div><div id="result"></div></div>
- <div class="comm"><span class="mic">${icon('mic')}</span><span id="cm" aria-live="polite"></span></div>
+ <div id="stage"><div id="portrait"></div><span id="next"></span><div id="bidRibbon"></div><div id="lastCall"></div><div id="result"></div></div>
+ <div class="comm"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="cm" aria-live="polite"></span><button id="audioFlag" hidden></button></div>
  </section>
  <aside class="panel console"><div class="pinfo"><div id="pav"></div><div class="identity"><h2 id="pn"></h2><span id="pm"></span></div>
  <div class="ring"><svg width="58" height="58" aria-hidden="true"><circle cx="29" cy="29" r="25" stroke="#2a3846" stroke-width="4" fill="none"/><circle id="rg" cx="29" cy="29" r="25" stroke="var(--lime)" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="157"/></svg><b id="cd"></b></div></div>
@@ -717,10 +729,13 @@ function buildHUD(){
   };
  }
  $('#tms').onclick=()=>openTeams();
- $('#vc').onclick=e=>{
-  voiceOn=!voiceOn;e.currentTarget.setAttribute('aria-pressed',voiceOn);
-  if(!voiceOn)window.speechSynthesis?.cancel();
+ $('#audioFlag').onclick=()=>{
+  if(microphone)return stopHostMic();
+  if(!soundOn)$('#snd').click();
+  if(!voiceOn){voiceOn=true;savePref('voice','on');}
+  playHost();audioState();
  };
+
  if($('#pz'))$('#pz').onclick=togglePause;
  UI.querySelectorAll('.reacts button').forEach(b=>b.onclick=()=>send({t:amWatcher?'wreact':'react',e:b.dataset.e}));
  const sim=$('#sim');
@@ -740,6 +755,8 @@ function render(){
  if($('#pav').dataset.p!=player.id){
   $('#pav').dataset.p=player.id;$('#pav').innerHTML=avatar(player,'sm');
   $('#portrait').innerHTML=avatar(player,'xl');
+  const following=POOL[G.queue[G.lotIdx+1]];
+  $('#next').textContent=following?'Next · '+following.name:'Final player';
   $('#pn').textContent=player.name;
   $('#pm').textContent=ROLEN[player.role]+' · '+player.cty+' · '+fmt(player.base);
   $('#lotn').textContent=SETS[player.set]+' · '+(G.lotIdx+1)+' / '+G.queue.length;
@@ -749,6 +766,7 @@ function render(){
   lastTickSec=-1;
  }
  handleEv();
+ audioState();
  $('#wc').innerHTML=G.watch.length?icon('eye')+G.watch.length:'';
  $('#result').textContent=G.paused?'Paused':!p?(G.hi?'Sold to '+G.hi:'Unsold'):'';
  const t=TM[G.hi];
@@ -797,53 +815,301 @@ function uiLoop(){
  const phase=!G.lot?'':G.paused?'Paused':now()<G.opens?'Player introduction':left<=0?'Bidding closed':G.hi&&sec<=2?'Going twice…':G.hi&&sec===3?'Going once…':'Bidding open';
  if(phase!==clockPhase){
   clockPhase=phase;$('#say').textContent=phase;updateBid();
-  if(G.hi&&sec<=3&&sec>=2&&!G.paused)speak(phase);
+  if(G.hi&&sec<=3&&sec>=2&&!G.paused&&!highlights&&G.lot)sayLine(phase);
+  $('#stage').classList.toggle('urgent',!!G.lot&&!G.paused&&sec>0&&sec<=3);
+  $('#lastCall').textContent=G.hi&&sec>0&&sec<=3&&!G.paused&&G.lot?phase:'';
  }
  $('#rg').style.strokeDashoffset=157*(1-shown/CF().timer);
  if(sec!==lastTickSec||$('#cd').textContent!==(G.paused?'Ⅱ':String(sec))){
   lastTickSec=sec;$('#cd').textContent=G.paused?'Ⅱ':String(sec);
+  $('.ring').classList.toggle('urgent',sec>0&&sec<=3&&!G.paused);
   $('#rg').style.stroke=sec<=3?'#ff7474':sec<=5?'#ffbd59':'var(--lime)';
   if(sec<=3&&sec>0&&!G.paused)SND.tick();
  }
 }
 
 
+
 function handleEv(){
- const e=G.ev;if(!e||e.id===lastEv)return;const first=lastEv===-1;lastEv=e.id;if(first&&e.kind!=='lot'&&e.kind!=='bid')return;
- if(e.kind==='lot'){SND.lot();drawCard(G.lot);if(G.lot&&now()<G.opens-300)intro(G.lot);cardTarget+=Math.PI*2;comm(lineLot(G.lot),true);}
- else if(e.kind==='pause'){comm(e.on?'The auctioneer calls a short break.':'And we are back. Paddles up!',true);}
- else if(e.kind==='bid'){SND.bid();const pd=paddles[e.team];if(pd)pd.userData.base=.9;const am=$('#am');if(am){am.classList.remove('pop');void am.offsetWidth;am.classList.add('pop');}const L=lineBid(e);comm(L.t,false,L.say);}
- else if(e.kind==='sold'){SND.gavel();gavelT=1;shake=.35;burst(TM[e.team].col);const p=POOL[e.p];drawCard(p,e.amt);const me=myTeam();
-  comm(lineSold(e),true);soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
- else if(e.kind==='unsold'){SND.unsold();toast('UNSOLD','#ff6b6b',POOL[e.p].name);comm(pick([`No paddles go up. ${POOL[e.p].name} goes unsold.`,`Silence in the hall. ${POOL[e.p].name} is unsold at ${words(POOL[e.p].base)}.`]),true);flash('#ff2d2d');}
+ const e=G.ev;
+ if(!e||e.id===lastEv)return;
+ const first=lastEv===-1;lastEv=e.id;
+ const stage=$('#stage');
+ stage.classList.remove('urgent');
+ if(first&&now()-e.at>2800){
+  $('#cm').textContent=G.hi?city[G.hi]+' · '+fmt(G.bid):G.say;
+  return;
+ }
+ if(e.kind==='lot'){
+  const p=G.lot;
+  SND.lot();drawCard(p);
+  if(now()<G.opens-300)intro(p);
+  cardTarget+=Math.PI*2;
+  
+  commentary(`${p.name} · ${ROLEN[p.role]}, ${CTY[p.cty]||p.cty}. Bidding starts at ${fmt(p.base)}.`,
+   pick([p.name+'. '+words(p.base)+' to open.',p.name+', at '+words(p.base)+'.']));
+ }else if(e.kind==='pause'){
+  const line=e.on?'The auction is paused.':'Bidding resumes.';
+  commentary(line,line);
+ }else if(e.kind==='bid'){
+  SND.bid();
+  if(paddles[e.team])paddles[e.team].userData.base=1.25;
+  const price=$('#am');price.classList.remove('pop');void price.offsetWidth;price.classList.add('pop');
+  const ribbon=$('#bidRibbon');
+  ribbon.innerHTML=badge(TM[e.team])+' '+(e.team===myTeam()?'You lead':e.prev===myTeam()?'Outbid':'New bid')+' · '+fmt(e.amt);
+  ribbon.classList.remove('active');void ribbon.offsetWidth;ribbon.classList.add('active');
+  stage.style.setProperty('--club',TM[e.team].col);
+  const [caption,line]=bidLine(e);commentary(caption,line,'bid');
+ }else if(e.kind==='sold'){
+  SND.gavel();gavelT=1;shake=.15;burst(TM[e.team].col);
+  const p=POOL[e.p];drawCard(p,e.amt);
+  commentary(`Sold! ${p.name} joins ${TM[e.team].n} for ${fmt(e.amt)}.`,
+    'Sold to '+city[e.team]+' for '+words(e.amt)+'!');
+  soldCard(p,e.team,e.amt);
+  if(e.team===myTeam())navigator.vibrate?.([40,40,100]);
+ }else if(e.kind==='unsold'){
+  const p=POOL[e.p];
+  SND.unsold();toast('UNSOLD','#ff8c86',p.name);
+  commentary(p.name+' goes unsold at '+fmt(p.base)+'.',p.name+' goes unsold.');
+ }
 }
-/* ---------- COMMENTARY ---------- */
-let voiceOn=true,VOICE=null;
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-function words(v){v=Math.round(v*100);const cr=Math.floor(v/100),l=v%100;if(!cr)return l+' lakh';return cr+(cr===1?' crore':' crore')+(l?' '+l+' lakh':'');}
-function unlockVoice(){try{const ss=window.speechSynthesis;if(!ss)return;const pickV=()=>{const vs=ss.getVoices();VOICE=vs.find(v=>/en[-_]IN/i.test(v.lang)&&/male|ravi|prabhat|rishi/i.test(v.name))||vs.find(v=>/en[-_]IN/i.test(v.lang))||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;};pickV();ss.onvoiceschanged=pickV;const u=new SpeechSynthesisUtterance(' ');u.volume=0;ss.speak(u);}catch(e){}}
-function speak(t,interrupt){if(!voiceOn||!soundOn)return;try{const ss=window.speechSynthesis;if(!ss)return;if(interrupt||ss.pending)ss.cancel();const u=new SpeechSynthesisUtterance(t);if(VOICE)u.voice=VOICE;u.lang=VOICE?VOICE.lang:'en-IN';u.rate=1.08;u.pitch=.95;ss.speak(u);}catch(e){}}
-function comm(t,spk,say2){const c=$('#cm');if(c){const n=el('span','t',esc(t));n.id='cm';c.replaceWith(n);}if(spk)speak(t,true);else if(say2)speak(say2,true);}
-function lineLot(p){const r=ROLEN[p.role].toLowerCase(),o=p.os?`overseas ${r} from ${CTY[p.cty]||p.cty}`:`Indian ${r}`;
- const open=p.set===0?pick(['A marquee name under the hammer!','Big one now, from the marquee set.']):pick(['Next up,','Moving on,','Lot number '+(G.lotIdx+1)+',']);
- return `${open} ${p.name}, ${o}. Base price ${words(p.base)}.`;}
-function lineBid(e){const p=G.lot;if(!p)return{t:''};const T=TM[e.team].n,a=words(e.amt),x=e.amt/p.base;
- let t;if(e.nb===1)t=pick([`${T} open the bidding at ${a}.`,`First paddle up, ${T}, at ${a}.`]);
- else if(x>=3&&Math.random()<.5)t=`${a}! That's ${x>=4?'four':'three'} times the base price for ${p.name}.`;
- else if(e.amt>=10&&Math.random()<.5)t=`Into double figures. ${a} with ${T}.`;
- else if(e.nb>=5&&G.war.length===2&&Math.random()<.6)t=pick([`It's a straight fight between ${TM[G.war[0]].c} and ${TM[G.war[1]].c}!`,`${TM[G.war[0]].c} and ${TM[G.war[1]].c} won't let go of this one.`]);
- else if(e.prev&&Math.random()<.4)t=`${T} take it from ${TM[e.prev].c}. ${a}.`;
- else t=pick([`${a}, ${T}.`,`${T} come in, ${a}.`,`Paddle up from ${T}, ${a}.`,`${a} now, with ${T}.`]);
- return{t,say:e.nb===1?t:(Math.random()<.35?t:a)};}
-function lineSold(e){const p=POOL[e.p],T=TM[e.team].n;let t=`Sold! ${p.name} goes to ${T} for ${words(e.amt)}.`;
- if(e.rec&&G.sold.length>1)t+=' Biggest buy of the day!';else if(e.amt<=e.base*1.05)t+=pick([' What a steal!',' Bargain at the base price.']);else if(e.nb>=8)t+=' After a proper bidding war.';
- if(e.team===myTeam())t+=' Great buy for you!';return t;}
+
+/* Commentary. Captions always run, even with no speech engine. */
+function pref(key,fallback){
+ try{return window.localStorage?.getItem('auction:'+key)??fallback;}catch{return fallback;}
+}
+function savePref(key,value){
+ try{window.localStorage?.setItem('auction:'+key,String(value));}catch{}
+}
+let voiceOn=pref('voice','on')==='on',voiceKey=pref('speaker',''),pace=Number(pref('pace','1'));
+let highlights=pref('calls','all')==='highlights';
+let voices=[],speaking=null,pendingCall,callVersion=0,lastSpoken=0;
+const city={CSK:'Chennai',MI:'Mumbai',RCB:'Bengaluru',SRH:'Hyderabad',RR:'Rajasthan',LSG:'Lucknow',GT:'Gujarat',PBKS:'Punjab',DC:'Delhi',KKR:'Kolkata'};
+const pick=items=>items[Math.floor(Math.random()*items.length)];
+function words(price){
+ const amount=Math.round(price*100),crore=Math.floor(amount/100),lakh=amount%100;
+ return [crore&&crore+' crore',lakh&&lakh+' lakh'].filter(Boolean).join(' ')||'zero';
+}
+function voiceRank(v){
+ const natural=/natural|neural|premium|enhanced|wavenet|studio/i.test(v.name);
+ return (natural?100:0)+(/^en[-_]IN/i.test(v.lang)?40:0)+(v.default?4:0)+(v.localService?2:0);
+}
+function refreshVoices(){
+ voices=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en($|[-_])/i.test(v.lang)).sort((a,b)=>voiceRank(b)-voiceRank(a));
+ const menu=$('#speaker');
+ if(!menu)return;
+ menu.replaceChildren(new Option(voices.length?'Auto · '+voices[0].name:'Browser default',''));
+ for(const v of voices)menu.add(new Option(v.name+' · '+v.lang,v.voiceURI));
+ menu.value=voices.some(v=>v.voiceURI===voiceKey)?voiceKey:'';
+}
+window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices);
+function unlockVoice(){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ refreshVoices();
+ if(!voiceOn||!soundOn||speaking)return;
+ const u=new SpeechSynthesisUtterance(' ');
+ u.volume=0;window.speechSynthesis.speak(u);
+}
+function silence(){
+ callVersion++;clearTimeout(pendingCall);
+ speaking=null;window.speechSynthesis?.cancel();
+ $('.comm')?.classList.remove('talking');
+}
+function sayLine(line,preview=false){
+ const synth=window.speechSynthesis;
+ if(!line||!soundOn||!voiceOn||microphone||listening||!synth||!window.SpeechSynthesisUtterance)return;
+ silence();
+ const version=callVersion;
+ const u=new SpeechSynthesisUtterance(line);
+ const chosen=voices.find(v=>v.voiceURI===voiceKey)||voices[0];
+ if(chosen)u.voice=chosen;
+ u.lang=chosen?.lang||'en-IN';u.rate=pace;
+ speaking=u;lastSpoken=Date.now();
+ u.onstart=()=>{if(callVersion===version)$('.comm')?.classList.add('talking');};
+ u.onend=u.onerror=e=>{
+  if(callVersion!==version)return;
+  speaking=null;$('.comm')?.classList.remove('talking');
+  if(e.error&&preview&&$('#voiceNote'))$('#voiceNote').textContent='Voice unavailable. Try a different speaker or use captions.';
+ };
+ synth.speak(u);
+}
+function commentary(caption,spoken,kind){
+ const node=$('#cm');
+ if(node)node.textContent=caption;
+ clearTimeout(pendingCall);
+ if(kind!=='bid'){
+  if(spoken)sayLine(spoken);
+  return;
+ }
+ if(highlights)return;
+ // Keep only the latest price through a burst. Never start a stale call.
+ const event=G.ev.id;
+ const read=()=>{
+  if(G.ev.id!==event||!G.lot||G.paused||G.deadline-now()<3500)return;
+  if(speaking&&Date.now()-lastSpoken<3400){pendingCall=setTimeout(read,150);return;}
+  sayLine(spoken);
+ };
+ pendingCall=setTimeout(read,Math.max(250,1200-(Date.now()-lastSpoken)));
+}
+function bidLine(e){
+ const team=city[e.team],amount=words(e.amt),p=G.lot;
+ const duel=G.log.length>=4&&new Set(G.log.slice(0,4).map(b=>b.team)).size===2;
+ if(e.nb===1)return [team+' open the bidding for '+p.name+' at '+fmt(e.amt)+'.',team+' open at '+amount+'.'];
+ if(e.prev===myTeam())return [team+' have outbid you at '+fmt(e.amt)+'.',team+' lead at '+amount+'.'];
+ if(e.amt>=10&&G.log[1]?.amt<10)return [team+' take us into double figures at '+fmt(e.amt)+'.',team+' cross the ten crore mark.'];
+ if(duel&&e.nb%3===1)return [team+' and '+city[e.prev]+' trade bids. '+fmt(e.amt)+' with '+team+'.',team+' back in at '+amount+'.'];
+ if(e.amt>=2*p.base&&G.log[1]?.amt<2*p.base)return [team+' reach twice the base price of '+fmt(p.base)+'.',team+', '+amount+'.'];
+ return [pick([team+' take the lead at '+fmt(e.amt)+'.',fmt(e.amt)+' with '+team+'.',team+' raise the bid to '+fmt(e.amt)+'.']),pick([amount+', '+team+'.',team+', '+amount+'.'])];
+}
+function openAudio(){
+ const panel=$('#audioPanel');
+ panel.innerHTML=`<div class="between"><h2>Commentary</h2><button class="outline" id="audioClose" aria-label="Close">${icon('close')}</button></div>
+ <div class="between audioRow"><label for="voiceEnabled">Play commentary</label><input type="checkbox" id="voiceEnabled" ${voiceOn?'checked':''}></div>
+ <section id="hostTools"></section>
+ <div id="autoVoice">
+ <label for="speaker">Auctioneer voice</label><select id="speaker"></select>
+ <div class="split"><div><label for="pace">Speed</label><select id="pace"><option value="0.9">Relaxed</option><option value="1">Normal</option><option value="1.15">Fast</option></select></div>
+ <div><label for="calls">Call frequency</label><select id="calls"><option value="all">Live bids</option><option value="highlights">Highlights</option></select></div></div>
+ <button class="outline" id="previewVoice">${icon('play')} Preview voice</button></div>
+ <p id="voiceNote" role="status"></p>`;
+ delete panel.dataset.state;panel.showModal();
+ $('#audioClose').onclick=()=>panel.close();
+ panel.onclose=()=>{if(!G||G.phase!=='auction')silence();};
+ $('#voiceEnabled').onchange=e=>{
+  voiceOn=e.target.checked;savePref('voice',voiceOn?'on':'off');
+  if(!voiceOn)silence();else if(!soundOn)$('#snd').click();
+  audioState();
+ };
+ $('#pace').value=String(pace);$('#calls').value=highlights?'highlights':'all';
+ $('#pace').onchange=e=>{pace=Number(e.target.value);savePref('pace',pace);};
+ $('#calls').onchange=e=>{highlights=e.target.value==='highlights';savePref('calls',e.target.value);silence();};
+ $('#speaker').onchange=e=>{voiceKey=e.target.value;savePref('speaker',voiceKey);silence();};
+ $('#previewVoice').onclick=()=>{
+  if(!soundOn)$('#snd').click();
+  if(!voiceOn)$('#voiceEnabled').click();
+  sayLine('Two crore with Mumbai. Going once. Going twice. Sold to Mumbai!',true);
+ };
+ refreshVoices();audioState();
+}
+
+/* A host can opt into a one-way live call. Guests never send audio. */
+let microphone=null,receiving=null,listening=false,micPending=false,requestId=0;
+const streams=new Map();
+function audioState(){
+ const live=!!microphone;
+ const airStop=$('#airStop');
+ if(airStop){airStop.hidden=!live;airStop.onclick=stopHostMic;}
+ const host=!!(isHost&&G?.phase==='auction'&&!G.solo);
+ const output=$('#hostSound');
+ if(output)output.muted=!soundOn||!voiceOn;
+ const mic=$('#vc');
+ if(mic){
+  mic.setAttribute('aria-pressed',voiceOn);
+  mic.title=live?'Stop live microphone':'Commentary settings';
+  mic.setAttribute('aria-label',mic.title);mic.classList.toggle('onAir',live);
+ }
+ const flag=$('#audioFlag');
+ if(flag){
+  flag.hidden=!live&&!G?.onAir;
+  flag.textContent=live?'Mic live · Stop':!soundOn||!voiceOn?'Host muted':listening?'Host live':'Hear host';
+ }
+ const panel=$('#audioPanel');
+ if(!panel?.open)return;
+ const signature=[host,live,micPending,listening].join('-');
+ if(panel.dataset.state===signature)return;
+ panel.dataset.state=signature;
+ const tools=$('#hostTools');
+ tools.innerHTML=host?`<button class="${live?'stopMic':'outline'}" id="hostMic">${icon('mic')} ${live?'Stop live microphone':micPending?'Cancel microphone request':'Commentate live'}</button>
+ <p>Everyone in the room, including spectators, can hear your microphone while it’s live. The game doesn’t record it.</p>`:'';
+ if(host)$('#hostMic').onclick=()=>live||micPending?stopHostMic():startHostMic();
+ $('#autoVoice').hidden=live||listening;
+ const available=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+ $('#previewVoice').disabled=!available;
+ $('#voiceNote').textContent=live?'Your microphone stays live during pauses. Use Stop to end it.':listening?'The host is calling the auction.':!available?'No speech engine here. Follow the live captions.':'Automatic voices depend on your browser. Highlights skip individual bid calls.';
+}
+function dropStream(c){
+ const call=streams.get(c);
+ streams.delete(c);call?.close();
+}
+function shareWith(c){
+ if(!microphone||!c.open||!conns.includes(c)||streams.has(c))return;
+ try{
+  const call=peer.call(c.peer,microphone,{metadata:{purpose:'auction',seat:c.seat}});
+  if(!call)return;
+  streams.set(c,call);
+  const clear=()=>{if(streams.get(c)===call)streams.delete(c);};
+  call.on('close',clear);call.on('error',clear);
+ }catch{notify('A listener could not connect to live audio.');}
+}
+async function startHostMic(){
+ if(!isHost||G.phase!=='auction'||G.solo||micPending||microphone)return;
+ const token=++requestId;
+ micPending=true;audioState();
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+  if(token!==requestId||G.phase!=='auction'){stream.getTracks().forEach(t=>t.stop());return;}
+  microphone=stream;micPending=false;
+  stream.getAudioTracks()[0].onended=stopHostMic;
+  silence();G.onAir=true;broadcast();audioState();
+ }catch{
+  if(token!==requestId)return;
+  micPending=false;audioState();
+  if($('#voiceNote'))$('#voiceNote').textContent='No microphone access. Check browser permissions on HTTPS or use automatic commentary.';
+ }
+}
+function stopHostMic(){
+ requestId++;micPending=false;
+ const stream=microphone;microphone=null;
+ stream?.getTracks().forEach(t=>t.stop());
+ for(const c of [...streams.keys()])dropStream(c);
+ if(stream&&G){G.onAir=false;if(G.phase==='auction')broadcast();}
+ audioState();
+}
+function stopListening(){
+ const call=receiving;receiving=null;listening=false;
+ const player=$('#hostSound');
+ if(player){player.pause();player.srcObject=null;}
+ call?.close();audioState();
+}
+function listenForHost(client){
+ client.on('call',call=>{
+  if(client!==peer||!connected||!G?.onAir||call.peer!==PFX+roomCode||
+    call.metadata?.purpose!=='auction'||call.metadata.seat!==myId){call.close();return;}
+  stopListening();receiving=call;
+  call.on('stream',stream=>{
+   if(call!==receiving)return;
+   const audio=$('#hostSound');audio.srcObject=stream;
+   stream.getAudioTracks()[0]?.addEventListener('ended',()=>{if(receiving===call)stopListening();});
+   playHost();
+  });
+  const end=()=>{if(receiving===call)stopListening();};
+  call.on('close',end);call.on('error',end);call.answer();
+ });
+}
+async function playHost(){
+ const audio=$('#hostSound'),call=receiving;
+ if(!audio.srcObject){send({t:'listen'});return;}
+ try{await audio.play();if(call!==receiving)return;listening=true;silence();}
+ catch{listening=false;}
+ audioState();
+}
+window.addEventListener('pagehide',()=>{if(microphone||micPending)stopHostMic();if(receiving)stopListening();});
+
 const CTY={IND:'India',AUS:'Australia',ENG:'England',SA:'South Africa',NZ:'New Zealand',SL:'Sri Lanka',AFG:'Afghanistan',BAN:'Bangladesh',WI:'West Indies'};
 function drawChat(){const l=$('#wl');if(!l)return;l.innerHTML='<div class="mut">Fan chat</div>'+wchat.slice(-12).map(c=>`<div class="wm"><b>${esc(c.n)}</b> ${esc(c.m)}</div>`).join('');l.scrollTop=l.scrollHeight;}
 function rollTo(node,v){if(node._v===v)return;if(reduceMotion.matches){node._v=v;node.textContent=fmt(v);return;}const from=node._v||v*0.9,t0=performance.now();node._v=v;cancelAnimationFrame(node._r);const st=k=>{const q=Math.min(1,(k-t0)/380),e=1-Math.pow(1-q,3);node.textContent=fmt(Math.round((from+(v-from)*e)*100)/100);if(q<1)node._r=requestAnimationFrame(st);};node._r=requestAnimationFrame(st);}
 function soldCard(p,team,amt){const t=TM[team];const o=el('div','sold');o.style.setProperty('--tc',t.col);
- o.innerHTML=`<div class="sw"></div><div class="sc">${avatar(p,'lg')}<div class="stamp">SOLD</div><div class="sn">${esc(p.name)}</div><div class="st"><span class="chip" style="background:${t.col};color:${t.fg}">${t.c}</span>${t.n}</div><div class="sa">${fmt(amt)}</div></div>`;
- document.body.appendChild(o);setTimeout(()=>o.classList.add('out'),2600);setTimeout(()=>o.remove(),3200);}
+ o.innerHTML=`<div class="sw"></div><div class="sc">${avatar(p,'lg')}<div class="stamp">SOLD</div><div class="saleNote">${team===myTeam()?"Welcome to your squad":G.ev.rec&&G.sold.length>1?"Highest sale so far":G.nb+" bid"+(G.nb===1?"":"s")}</div><div class="sn">${esc(p.name)}</div><div class="st"><span class="chip" style="background:${t.col};color:${t.fg}">${t.c}</span>${t.n}</div><div class="sa">${fmt(amt)}</div></div>`;
+ document.body.appendChild(o);
+ if(!reduceMotion.matches)for(let i=0;i<46;i++){
+  const flake=el('i','confetti');
+  flake.style.background=[t.col,t.fg,'#d7fa36','#fbfaff'][i%4];
+  o.append(flake);
+  const x=rnd(-56,56);
+  flake.animate([{transform:'translate(0,0)'},{transform:'translate('+x*.65+'vw,-'+rnd(18,52)+'vh) rotate(230deg)',offset:.35},{transform:'translate('+x+'vw,64vh) rotate(690deg)'}],
+   {duration:rnd(1350,2300),delay:rnd(50,340),easing:'ease-out',fill:'forwards'});
+ }
+ setTimeout(()=>o.classList.add('out'),2600);setTimeout(()=>o.remove(),3200);}
 function intro(p){const o=el('div','intro');
  o.innerHTML=`<div class="ib"></div><div class="iw"><div class="iph">${avatar(p,'xl')}</div><div class="itx"><div class="iset">${SETS[p.set]} · Lot ${G.lotIdx+1}</div><div class="iname">${esc(p.name)}</div>
  <div class="ichips"><span>${ROLEN[p.role]}</span><span>${CTY[p.cty]||p.cty}</span>${p.os?'<span>Overseas</span>':''}</div>
@@ -851,7 +1117,7 @@ function intro(p){const o=el('div','intro');
  document.body.appendChild(o);if(navigator.vibrate)navigator.vibrate([10,40,10]);setTimeout(()=>o.classList.add('out'),Math.max(0,G.opens-now()-350));setTimeout(()=>o.remove(),Math.max(0,G.opens-now()));}
 function showReact(e,team){const f=el('div','fly',e);f.style.left=(10+Math.random()*75)+'vw';f.style.bottom='28vh';f.style.setProperty('--r',(Math.random()*40-20)+'deg');if(team&&TM[team])f.style.filter=`drop-shadow(0 0 6px ${TM[team].col})`;document.body.appendChild(f);setTimeout(()=>f.remove(),2300);}
 function toast(t,c,s){const e=$('#toast');e.innerHTML=t+(s?`<small style="color:#fff">${esc(s)}</small>`:'');e.style.color=c;e.style.textShadow=`0 0 40px ${c}, 0 6px 0 rgba(0,0,0,.4)`;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');}
-function flash(c){const f=$('#flash');f.style.background=`radial-gradient(circle at 50% 40%,${c},transparent 70%)`;f.classList.remove('go');void f.offsetWidth;f.classList.add('go');}
+
 function openTeams(refresh){const sh=$('#sheet');
  const scroll=sh.scrollTop;
  sh.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>All teams</h3><button class="pill" id="cls" style="cursor:pointer">Close</button></div>`+TEAMS.filter(t=>!G.teams[t.c].off).map(t=>{const tm=G.teams[t.c];const own=G.humans.find(h=>h.id===tm.owner);return `<div class="trow"><div class="h"><span><span class="chip" style="background:${t.col};color:${t.fg}">${t.c}</span> ${own?esc(own.name)+(own.left?' · Offline':''):'CPU'}</span><span style="color:var(--gold)">${fmt(tm.purse)}</span></div><div class="sq">${tm.squad.length?tm.squad.map(s=>POOL[s.p].name+' ('+fmt(s.amt)+')').join(' · '):'No buys yet'} · ✈${tm.os}/${CF().os}</div></div>`;}).join('');
@@ -861,7 +1127,7 @@ let resShown=false;
 function showResults(){
  if(resShown)return;resShown=true;UI.innerHTML='';$('#sheet').close();status();clearInterval(heartbeat);
  document.querySelectorAll('.scr,.intro,.sold').forEach(n=>n.remove());
- window.speechSynthesis?.cancel();
+ silence();stopHostMic();stopListening();$('#audioPanel').close();
  const me=myTeam();const top=[...G.sold].sort((a,b)=>b.amt-a.amt)[0];
  let best=null;G.sold.forEach(s=>{const p=POOL[s.p];const sc=p.rt/s.amt;if(!best||sc>best.sc)best={...s,sc};});
  const mine=me?G.teams[me]:null;const spent=mine?mine.squad.reduce((a,s)=>a+s.amt,0):0;
