@@ -58,7 +58,7 @@
    const playing={nodes:[],stop(){for(const n of this.nodes)try{n.stop();}catch{}}};
    active=playing;activeLine=line;
    const finish=()=>{if(active!==playing)return;clearTimeout(timeout);active=activeLine=null;duck(false);advance();};
-   timeout=setTimeout(finish,line.kind==='outcome'?1200:600);
+   timeout=setTimeout(finish,line.kind==='outcome'?1800:1500);
    loadBank(profile).then(([buffer,manifest])=>{
     if(active!==playing)return;
     if(line.kind==='bid'&&Date.now()-line.at>1900){finish();return;}
@@ -200,6 +200,7 @@
    if(effectsMuted||ctx?.state!=='running')return false;
    const t=ctx.currentTime+.025;
    if(kind==='sold'){
+    tone(t,.09,730,.3,'triangle',150);tone(t+.018,.17,180,.25,'sine',58);
     // A short percussion hit and an original four-note rise, underneath the announcement.
     [[0,329.63],[.14,392],[.28,523.25],[.54,659.25]].forEach(([d,f],i)=>{
      tone(t+d,i===3?.61:.23,f,.13);tone(t+d,.22,f/2,.035,'sine');
