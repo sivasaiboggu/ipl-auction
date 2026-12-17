@@ -49,6 +49,8 @@ async function snap(p,n){
 }
 const a=await open(1366,820,true);
 await snap(a,'desktop');
+assert.equal(await a.locator('.flags .crest').count(),10);
+assert(await a.locator('.flags .crest').evaluateAll(nodes=>nodes.every(n=>n.complete&&n.naturalWidth>0)));
 await a.click('#vc');await snap(a,'voice');
 await a.selectOption('#pace','0.9');await a.selectOption('#calls','highlights');
 await a.click('#previewVoice');
@@ -58,7 +60,7 @@ assert.equal(await a.evaluate(()=>window.calls.at(-1)[1]),'System');
 await a.click('#audioClose');await a.click('#vc');
 assert.equal(await a.inputValue('#pace'),'0.9');assert.equal(await a.inputValue('#calls'),'highlights');
 await a.click('#audioClose');
-await a.click('#help');await a.keyboard.press('Escape');await a.fill('#nm','Siva');await a.click('#so');await a.click('[data-t=CSK]');await snap(a,'lobby');await a.click('#go');await a.waitForTimeout(2500);await snap(a,'arena');assert(await a.evaluate(()=>window.calls.some(([t])=>t.includes('crore')&&!t.startsWith('Two crore with'))));
+await a.click('#help');await a.keyboard.press('Escape');await a.fill('#nm','Siva');await a.click('#so');await a.click('[data-t=CSK]');await snap(a,'lobby');assert.equal(await a.locator('.team .crest').count(),10);await a.click('#go');await a.waitForTimeout(2500);await snap(a,'arena');assert(await a.evaluate(()=>window.calls.some(([t])=>t.includes('crore')&&!t.startsWith('Two crore with'))));
 await a.click('#pz');await a.click('#sim');await a.click('#sim');await a.waitForSelector('.results');await a.waitForTimeout(3300);assert(await a.isVisible('.results'));await a.close();
 const b=await open(390,844);await snap(b,'phone');await b.fill('#nm','Host');await b.click('#cr');await b.waitForSelector('#copy');
 const code=(await b.innerText('#copy')).trim();console.log('created',code);

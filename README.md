@@ -90,3 +90,5 @@ Players connect directly to the host over WebRTC. PeerJS's public broker only he
 Player photos are from Wikimedia Commons and used under their Creative Commons licences. Players without a free photo show their initials.
 
 This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
+
+Franchise logos come from the [IPL team directory](https://www.iplt20.com/teams). Team names and marks belong to their respective owners.

@@ -129,9 +129,10 @@ function init3D(){
  TEAMS.forEach((t,i)=>{const a=Math.PI*(.12+.76*i/9);const x=-Math.cos(a)*6.4,z=Math.sin(a)*2.2+2.2;
   const grp=new THREE.Group();
   const stick=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.9,8),new THREE.MeshStandardMaterial({color:0x777777}));stick.position.y=.45;
-  const pc=document.createElement('canvas');pc.width=128;pc.height=128;const px=pc.getContext('2d');px.fillStyle=t.col;px.beginPath();px.arc(64,64,62,0,7);px.fill();px.fillStyle=t.fg;px.font='900 '+(t.c.length>3?34:42)+'px Inter,Arial';px.textAlign='center';px.textBaseline='middle';px.fillText(t.c,64,66);
-  const pm=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(pc),emissive:new THREE.Color(t.col),emissiveIntensity:.08,side:THREE.DoubleSide});
-  const head=new THREE.Mesh(new THREE.CircleGeometry(.38,32),pm);head.position.y=1.15;
+  const texture=new THREE.TextureLoader().load('logos/'+t.c+'.svg');
+  texture.encoding=THREE.sRGBEncoding;
+  const pm=new THREE.MeshStandardMaterial({map:texture,transparent:true,alphaTest:.2,emissiveMap:texture,emissive:new THREE.Color(0xffffff),emissiveIntensity:.08,side:THREE.DoubleSide});
+  const head=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.05),pm);head.position.y=1.23;
   grp.add(stick,head);grp.position.set(x,0,z);grp.lookAt(0,0,11);grp.userData={up:0,m:pm,base:0};S.add(grp);paddles[t.c]=grp;});
  // particles
  const N=420,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
@@ -569,18 +570,18 @@ function showHome(){
  <svg class="fallback" viewBox="0 0 320 340" aria-hidden="true"><g transform="rotate(-32 160 170)"><path fill="#1247ad" d="M0 66H290L160 140H-25ZM-30 180H310L140 267H-70Z"/><circle cx="167" cy="164" r="121" fill="var(--lime)"/><path fill="none" stroke="#07121d" stroke-width="6" d="M50 144Q164 200 283 144M50 152Q164 208 283 152"/><path stroke-dasharray="7 5" stroke="#07121d" stroke-width="4" fill="none" d="M54 132Q164 188 280 132M50 165Q164 221 282 165"/></g></svg>
  <img class="art" src="batter.webp" onerror="this.remove()" fetchpriority="high" alt="">
  <div class="pitch">
- <div class="eyebrow"><i></i>IPL franchise game</div>
+ <div class="eyebrow"><i></i>No sign-up needed</div>
  <h1 aria-label="Mini Auction"><svg aria-hidden="true" viewBox="0 0 472 218" fill="currentColor" fill-rule="evenodd">
  <g transform="translate(31 1) skewX(-8)">
  <path d="M0 0H36L47 51 58 0H94V98H68V42L55 98H39L26 42V98H0ZM103 0H131V98H103ZM140 0H167L190 49V0H216V98H190L166 48V98H140ZM225 0H253V98H225Z"/>
  <path fill="var(--lime)" transform="translate(0 108)" d="M0 100 19 0H56L74 100H47L45 83H28L26 100ZM31 63H42L37 23ZM78 0H105V74Q105 80 111 80T117 74V0H144V79Q144 101 111 101T78 79ZM218 39H191V25Q191 20 185 20T179 25V75Q179 81 185 81T191 75V59H218V78Q218 101 185 101T152 78V22Q152-1 185-1T218 22ZM222 0H282V22H265V100H239V22H222ZM288 0H315V100H288ZM323 22Q323-1 356-1T389 22V78Q389 101 356 101T323 78ZM350 25V75Q350 81 356 81T362 75V25Q362 20 356 20T350 25ZM397 0H420L441 49V0H465V100H442L421 50V100H397Z"/>
  </g></svg></h1>
- <p>Pick your franchise.<span class="mobileBreak"></span> Outbid your friends.<br>Build your dream squad.</p>
+ <p>Pick a team.<span class="mobileBreak"></span> Outbid your friends.<br>Make every crore count.</p>
  </div></section>
  <form class="panel entry" novalidate>
  <h2>Enter the auction</h2>
  <div class="switch"><button type="button" id="create">Create room</button><button type="button" id="join">Join room</button></div>
- <label for="nm">Your name</label><div class="input">${icon('person')}<input id="nm" maxlength="16" autocomplete="nickname" placeholder="Enter your name" value="${localName()}"></div>
+ <label for="nm">Nickname <small>optional</small></label><div class="input">${icon('person')}<input id="nm" maxlength="16" autocomplete="nickname" placeholder="What should we call you?" value="${localName()}"></div>
  <div id="codeField"><label for="cd">Room code</label><div class="input">${icon('hash')}<input id="cd" autocomplete="off" maxlength="5" placeholder="5-character code" value="${qRoom}"></div></div>
  <button class="btn" id="cr"></button>
  <button class="outline" type="button" id="wt">${icon('eye')} Watch auction</button>
@@ -589,7 +590,7 @@ function showHome(){
  <button class="outline" type="button" id="so">${icon('play')} Practice solo</button>
  </form></main>
  <section class="clubs"><div class="caption">10 franchises <span></span>${POOL.length} players</div>
- <div class="flags">${TEAMS.map(t=>`<div title="${t.n}" style="--club:${t.col}"><i></i>${t.c}</div>`).join('')}</div></section>
+ <div class="flags">${TEAMS.map(t=>`<div>${badge(t)}</div>`).join('')}</div></section>
  <footer>Fan-made game · Unofficial IPL auction simulator<span>Player photos via Wikimedia Commons</span></footer>`;
  document.body.append(home);
  let join=false;
@@ -612,8 +613,9 @@ function showHome(){
   if(joining&&(code.length!==5||[...code].some(c=>!alphabet.includes(c)))){
    err('Check the five characters in your invite code.');$('#cd').focus();return;
   }
-  myName=$('#nm').value.trim()||(action==='watch'?'Fan':'Player');
-  saveName(myName);ac();unlockVoice();
+  const nickname=$('#nm').value.trim();
+  myName=nickname||((action==='watch'?'Fan':'Player')+' '+genCode().slice(0,3));
+  saveName(nickname);ac();unlockVoice();
   busy(true,joining?'Connecting to '+code+'…':'Setting up your room…');
   if(joining)clientJoin(code,action==='watch');else hostCreate(action==='solo');
  }
@@ -628,7 +630,7 @@ let hudBuilt=false;
 
 
 let lobbyEl;
-const badge=t=>`<b class="chip" style="background:${t.col};color:${t.fg}">${t.c}</b>`;
+const badge=t=>`<b class="chip" title="${t.n}"><img class="crest" src="logos/${t.c}.svg" alt="" onerror="this.remove()">${t.c}</b>`;
 function showLobby(){
  if(!lobbyEl){
   $('.home')?.remove();
@@ -649,7 +651,7 @@ function showLobby(){
  <section><div class="choices">${TEAMS.map(t=>{
   const owner=taken[t.c],mine=owner?.id===myId;
   return `<button class="team" data-t="${t.c}" aria-pressed="${mine}" ${amWatcher||owner&&!mine?'disabled':''} style="--club:${t.col}">
-  ${badge(t)}<span>${t.n}<small>${owner?(mine?'✓ Your team':esc(owner.name)):(cfg.ai?'Available · auto-fill':'Available')}</small></span></button>`;
+  ${badge(t)}<span>${t.n}<small>${owner?(mine?'✓ Your team':esc(owner.name)):'Available'}</small></span></button>`;
  }).join('')}</div>
  <div class="between roster"><h3>${ready}/${G.humans.length} ready</h3><span>${G.watch.length} watching</span></div>
  <div class="actions people">${G.humans.map(h=>`<div>${h.team?badge(TM[h.team]):icon('person')}${esc(h.name)}${h.id===myId?' (you)':''}${h.id==='host'?' · Host':''}</div>`).join('')}</div></section>
@@ -659,7 +661,7 @@ function showLobby(){
  ${seg('Bid timer','timer',[8,12,15],v=>v+'s')}
  ${G.solo?'':seg('Fill empty teams with computer bidders','ai',[false,true],v=>v?'On':'Off')}
  <p>${POOL.length} players available. Squads may finish below the limit.</p>
- ${isHost?`<button class="btn" id="go" ${canStart?'':'disabled'}>${canStart?'Start auction '+icon('arrow'):!all?'Waiting for team picks':'Invite a friend or enable auto-fill'}</button>`:'<p>Waiting for the host to start…</p>'}
+ ${isHost?`<button class="btn" id="go" ${canStart?'':'disabled'}>${canStart?'Start auction '+icon('arrow'):!all?(G.humans.find(h=>h.id===myId)?.team?'Waiting for team picks':'Choose your team'):'Invite a friend or enable auto-fill'}</button>`:'<p>Waiting for the host to start…</p>'}
  ${isHost&&!G.solo?'<small>Keep this tab open to host the room.</small>':''}</aside></main>`;
  soundControls();
  if(preserve)$(preserve)?.focus({preventScroll:true});
@@ -784,7 +786,7 @@ function render(){
  if($('#pz'))$('#pz').textContent=G.paused?'Resume':'Pause';
  $('#strip').innerHTML=TEAMS.filter(t=>!G.teams[t.c].off).map(t=>{
   const tm=G.teams[t.c],owner=G.humans.find(h=>h.id===tm.owner);
-  return `<div class="ts ${G.hi===t.c&&p?'hi':''}" style="--club:${t.col}"><b>${t.c}${t.c===me?' · You':''}</b>${fmt(tm.purse)}<small>${owner?esc(owner.name)+(owner.left?' · Offline':''):'CPU'} · ${tm.squad.length}</small></div>`;
+  return `<div class="ts ${G.hi===t.c&&p?'hi':''}" style="--club:${t.col}"><div class="tsHead">${badge(t)}${t.c===me?' You':''}</div>${fmt(tm.purse)}<small>${owner?esc(owner.name)+(owner.left?' · Offline':''):'CPU'} · ${tm.squad.length}</small></div>`;
  }).join('');
  if($('#sheet').open)openTeams(true);
  updateBid();
@@ -1099,7 +1101,7 @@ const CTY={IND:'India',AUS:'Australia',ENG:'England',SA:'South Africa',NZ:'New Z
 function drawChat(){const l=$('#wl');if(!l)return;l.innerHTML='<div class="mut">Fan chat</div>'+wchat.slice(-12).map(c=>`<div class="wm"><b>${esc(c.n)}</b> ${esc(c.m)}</div>`).join('');l.scrollTop=l.scrollHeight;}
 function rollTo(node,v){if(node._v===v)return;if(reduceMotion.matches){node._v=v;node.textContent=fmt(v);return;}const from=node._v||v*0.9,t0=performance.now();node._v=v;cancelAnimationFrame(node._r);const st=k=>{const q=Math.min(1,(k-t0)/380),e=1-Math.pow(1-q,3);node.textContent=fmt(Math.round((from+(v-from)*e)*100)/100);if(q<1)node._r=requestAnimationFrame(st);};node._r=requestAnimationFrame(st);}
 function soldCard(p,team,amt){const t=TM[team];const o=el('div','sold');o.style.setProperty('--tc',t.col);
- o.innerHTML=`<div class="sw"></div><div class="sc">${avatar(p,'lg')}<div class="stamp">SOLD</div><div class="saleNote">${team===myTeam()?"Welcome to your squad":G.ev.rec&&G.sold.length>1?"Highest sale so far":G.nb+" bid"+(G.nb===1?"":"s")}</div><div class="sn">${esc(p.name)}</div><div class="st"><span class="chip" style="background:${t.col};color:${t.fg}">${t.c}</span>${t.n}</div><div class="sa">${fmt(amt)}</div></div>`;
+ o.innerHTML=`<div class="sw"></div><div class="sc">${avatar(p,'lg')}<div class="stamp">SOLD</div><div class="saleNote">${team===myTeam()?"Welcome to your squad":G.ev.rec&&G.sold.length>1?"Highest sale so far":G.nb+" bid"+(G.nb===1?"":"s")}</div><div class="sn">${esc(p.name)}</div><div class="st">${badge(t)}${t.n}</div><div class="sa">${fmt(amt)}</div></div>`;
  document.body.appendChild(o);
  if(!reduceMotion.matches)for(let i=0;i<46;i++){
   const flake=el('i','confetti');
@@ -1120,7 +1122,7 @@ function toast(t,c,s){const e=$('#toast');e.innerHTML=t+(s?`<small style="color:
 
 function openTeams(refresh){const sh=$('#sheet');
  const scroll=sh.scrollTop;
- sh.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>All teams</h3><button class="pill" id="cls" style="cursor:pointer">Close</button></div>`+TEAMS.filter(t=>!G.teams[t.c].off).map(t=>{const tm=G.teams[t.c];const own=G.humans.find(h=>h.id===tm.owner);return `<div class="trow"><div class="h"><span><span class="chip" style="background:${t.col};color:${t.fg}">${t.c}</span> ${own?esc(own.name)+(own.left?' · Offline':''):'CPU'}</span><span style="color:var(--gold)">${fmt(tm.purse)}</span></div><div class="sq">${tm.squad.length?tm.squad.map(s=>POOL[s.p].name+' ('+fmt(s.amt)+')').join(' · '):'No buys yet'} · ✈${tm.os}/${CF().os}</div></div>`;}).join('');
+ sh.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>All teams</h3><button class="pill" id="cls" style="cursor:pointer">Close</button></div>`+TEAMS.filter(t=>!G.teams[t.c].off).map(t=>{const tm=G.teams[t.c];const own=G.humans.find(h=>h.id===tm.owner);return `<div class="trow"><div class="h"><span>${badge(t)} ${own?esc(own.name)+(own.left?' · Offline':''):'CPU'}</span><span style="color:var(--gold)">${fmt(tm.purse)}</span></div><div class="sq">${tm.squad.length?tm.squad.map(s=>POOL[s.p].name+' ('+fmt(s.amt)+')').join(' · '):'No buys yet'} · ✈${tm.os}/${CF().os}</div></div>`;}).join('');
  if(!refresh)sh.showModal();
  sh.scrollTop=scroll;$('#cls').onclick=()=>sh.close();}
 let resShown=false;
@@ -1132,10 +1134,10 @@ function showResults(){
  let best=null;G.sold.forEach(s=>{const p=POOL[s.p];const sc=p.rt/s.amt;if(!best||sc>best.sc)best={...s,sc};});
  const mine=me?G.teams[me]:null;const spent=mine?mine.squad.reduce((a,s)=>a+s.amt,0):0;
  const s=el('div','scr results');s.innerHTML=`<div class="logo" style="font-size:clamp(30px,9vw,50px)">AUCTION<br>CLOSED</div><div class="sub">${G.sold.length} sold · ${Math.min(G.lotIdx+1,G.queue.length)-G.sold.length} unsold</div>
- <div class="card res">${mine?`<div class="lbl">Your squad · ${me}</div>${mine.squad.length?mine.squad.map(x=>`<div class="stat"><span>${POOL[x.p].name} <span class="mut">${ROLEN[POOL[x.p].role]}</span></span><b style="color:var(--gold)">${fmt(x.amt)}</b></div>`).join(''):'<div class="mut" style="padding:10px 0">You didn\'t buy anyone.</div>'}<div class="stat"><span>Total spent</span><b>${fmt(r2(spent))}</b></div><div class="stat"><span>Purse left</span><b>${fmt(mine.purse)}</b></div>`:''}
+ <div class="card res">${mine?`<div class="lbl">Your squad · ${me}</div>${mine.squad.length?mine.squad.map(x=>`<div class="stat"><span>${POOL[x.p].name} <span class="mut">${ROLEN[POOL[x.p].role]}</span></span><b style="color:var(--gold)">${fmt(x.amt)}</b></div>`).join(''):'<div class="mut" style="padding:10px 0">No signings this round.</div>'}<div class="stat"><span>Total spent</span><b>${fmt(r2(spent))}</b></div><div class="stat"><span>Purse left</span><b>${fmt(mine.purse)}</b></div>`:''}
  ${top?`<div class="stat"><span>💰 Most expensive</span><b>${POOL[top.p].name} · ${top.team} · ${fmt(top.amt)}</b></div>`:''}
  ${best?`<div class="stat"><span>💎 Best value</span><b>${POOL[best.p].name} · ${best.team} · ${fmt(best.amt)}</b></div>`:''}
- <div class="lbl" style="margin-top:14px">Every team's haul</div>${TEAMS.filter(t=>!G.teams[t.c].off).map(t=>{const tm=G.teams[t.c];return `<div class="trow"><div class="h"><span><span class="chip" style="background:${t.col};color:${t.fg}">${t.c}</span></span><span class="mut">${tm.squad.length} players · ${fmt(r2(tm.squad.reduce((a,s)=>a+s.amt,0)))}</span></div><div class="sq">${tm.squad.map(x=>POOL[x.p].name).join(' · ')||'—'}</div></div>`;}).join('')}
+ <div class="lbl" style="margin-top:14px">All squads</div>${TEAMS.filter(t=>!G.teams[t.c].off).map(t=>{const tm=G.teams[t.c];return `<div class="trow"><div class="h"><span>${badge(t)}</span><span class="mut">${tm.squad.length} players · ${fmt(r2(tm.squad.reduce((a,s)=>a+s.amt,0)))}</span></div><div class="sq">${tm.squad.map(x=>POOL[x.p].name).join(' · ')||'—'}</div></div>`;}).join('')}
  <button class="btn" style="margin-top:16px" onclick="location.assign(location.pathname)">Play again</button></div>`;
  document.body.appendChild(s);
  if(top){burst(0xffd36b);SND.gavel();}

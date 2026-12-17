@@ -37,7 +37,7 @@ header{height:82px;border-bottom:1px solid var(--line);font-size:14px}
 .pitch{width:55%;padding:24px 0 24px 1%;animation:rise .8s var(--ease)}
 .eyebrow,.caption,.lbl,.iset{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:720}
 .eyebrow{color:var(--lime)}
-.eyebrow i,.flags i{display:inline-block;width:19px;height:13px;transform:skewX(-24deg);background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);margin-left:2px}
+.eyebrow i{display:inline-block;width:19px;height:13px;transform:skewX(-24deg);background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);margin-left:2px}
 .pitch h1{margin:25px 0 20px;filter:drop-shadow(0 5px 16px #02091590)}
 .pitch svg{display:block;width:100%;overflow:visible}
 .pitch p{font-size:clamp(15px,1.3vw,20px);line-height:1.55;color:#d2daea;font-weight:480;letter-spacing:-.015em;text-shadow:0 2px 5px #050b12}
@@ -66,8 +66,8 @@ input#cd,#copy{letter-spacing:.14em;font-weight:700}
 .flags{display:grid;grid-template-columns:repeat(10,1fr);margin:22px 0 36px}
 .flags>div{justify-content:center;font-weight:850;font-size:clamp(14px,1.4vw,21px);font-style:italic;letter-spacing:-.04em;animation:rise .6s var(--ease)}
 .flags>div+div{border-left:1px solid var(--line)}
-.flags i{color:var(--club);height:1.1em;width:.8em;background:currentColor;border-radius:2px;box-shadow:inset -4px 0 #ffffff38;filter:brightness(1.25)}
-.flags>div:nth-child(9) i{color:#b89b54}
+
+
 footer{font-size:12px;padding:20px 0 2px;border-top:1px solid var(--line)}
 dialog{width:min(92vw,540px);max-height:85dvh;margin:auto}
 dialog[open]{animation:rise .35s var(--ease)}
@@ -89,8 +89,8 @@ li strong{display:block;margin-bottom:3px;color:white}
 .team[aria-pressed=true] small{color:var(--lime)}
 .team:not(:disabled):hover{transform:translateY(-2px);border-color:var(--club)}
 .team small,.ts small,.rules small{display:block;margin-top:5px;font-weight:500;overflow-wrap:anywhere}
-.chip{display:inline-grid;place-items:center;min-width:45px;text-align:center;line-height:24px;border-radius:6px;padding:0 6px;letter-spacing:0;font-size:12px;font-weight:800}
-.team .chip{width:56px;flex:none;height:48px;font-size:16px;font-weight:850;font-style:italic;transform:skewX(-6deg)}
+
+
 .rules{align-self:start;padding:26px}
 fieldset{border:0;padding:0;min-width:0;margin:20px 0 0}
 .rules .switch button{font-size:13px}
@@ -127,7 +127,7 @@ fieldset{border:0;padding:0;min-width:0;margin:20px 0 0}
 .ring b{font-size:20px}
 .cur{border-top:1px solid var(--line);padding-top:18px;margin-top:20px}
 #am{font-size:clamp(36px,3.4vw,54px);font-weight:800;line-height:1.15;letter-spacing:-.06em;transform-origin:left}
-#hb .chip{font-size:18px;line-height:36px;padding:0 12px}
+
 #say{height:23px;color:var(--lime);font-size:14px;font-weight:650}
 .bigbid{margin-top:12px;font-size:21px;min-height:58px}
 #mp{justify-content:center;gap:6px;margin:14px 0;flex-wrap:wrap;color:#c0cbda}
@@ -215,7 +215,7 @@ fieldset{border:0;padding:0;min-width:0;margin:20px 0 0}
  .eyebrow,.caption,.clubs .caption{font-size:10px;letter-spacing:.1em}
  .art{width:105%;right:-4%}.pitch h1{margin:12px 0}
  .choices{gap:8px}.team{padding:10px;height:auto;min-height:116px;align-items:flex-start;flex-direction:column;gap:7px;font-size:13px}
- .team .chip{height:28px}.people{font-size:12px}
+.people{font-size:12px}
  .iw{flex-direction:column;text-align:center;gap:12px}.ichips,.ibase{justify-content:center}
  .pinfo{gap:9px}.sm{width:42px;height:54px}#pm,#mp{font-size:12px}
  .reacts button{font-size:16px}.control button{padding:0 6px}
@@ -223,7 +223,7 @@ fieldset{border:0;padding:0;min-width:0;margin:20px 0 0}
 }
 @media(max-width:370px){
  .brand{font-size:13px}.brand svg{width:26px}.switch button{font-size:12px}.rules .switch button{font-size:11px}
- .flags>div{gap:6px;font-size:12px}.flags i{width:7px}
+ .flags>div{gap:6px;font-size:12px}
  .live .outline{padding:0 6px}.identity h2{font-size:17px}.console{padding:12px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -311,3 +311,41 @@ body:not(:has(.intro,.sold)) #airStop{display:none}
  .live #wc{gap:3px}
  .live #tms{padding:0 7px}
 }
+
+/* Keep the original team artwork legible at every size. */
+.chip,.ts b.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;vertical-align:middle;font-size:12px;line-height:1;font-weight:750;white-space:nowrap}
+.crest{display:block;object-fit:contain;width:30px;height:30px;flex:none;transition:transform .32s var(--ease)}
+.flags{margin:12px 0 20px}
+.flags .chip,.team .chip,#hb .chip,.st .chip{font-size:0;gap:0}
+.flags .crest{width:clamp(56px,5.2vw,78px);height:clamp(56px,5.2vw,78px)}
+.flags>div+div{border:none}
+.flags .chip:hover .crest,.team:enabled:hover .crest{transform:translateY(-3px) scale(1.1)}
+.team .crest{width:64px;height:64px}
+.team[aria-pressed=true] .crest{animation:pickTeam .42s var(--ease)}
+@keyframes pickTeam{from{transform:rotate(-8deg) scale(.82)}65%{transform:rotate(4deg) scale(1.12)}}
+#hb .crest{width:72px;height:72px}
+.st .crest{width:62px;height:62px}
+.trow .crest{width:44px;height:44px}
+.trow .h{align-items:center}
+.tsHead{display:flex;align-items:center;gap:5px;font-size:11px;margin-bottom:4px}
+.tsHead .chip{gap:3px}
+.tsHead .crest{width:32px;height:32px}
+.ts{min-width:110px}
+#history{height:106px}
+.bidrow{min-height:35px}
+.bidrow .chip{font-size:0;gap:0}
+#mp .crest{width:26px;height:26px}
+#bidRibbon .crest{width:36px;height:36px}
+.entry label small{font-size:12px;font-weight:400;margin-left:4px}
+.chip:not(:has(img)){font-size:13px}
+@media(max-width:1050px){.team .crest{width:48px;height:48px}}
+@media(max-width:540px){
+ .team{flex-direction:row;align-items:center;min-height:88px;gap:6px;padding:6px}
+ .team .crest{width:44px;height:44px}
+ .flags{gap:8px 0}
+ .flags .crest{width:52px;height:52px}
+ .pitch .eyebrow{font-size:9px;letter-spacing:.04em}
+ #hb .crest{width:60px;height:60px}
+ .team span{font-size:12px}
+}
+@media(max-width:360px){.team .crest{width:36px;height:36px}.pitch .eyebrow{font-size:8px}}
