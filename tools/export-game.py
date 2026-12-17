@@ -63,7 +63,7 @@ def script(match):
         js = js.replace('href="./"', 'href="?home"')
     if path == 'auction-audio.js':
         js = js.replace("fetch('voice/'+key+'.mp3')", "fetch(offlineURL('voice/'+key+'.mp3'))")
-        js = js.replace('await fetch(url)', 'await fetch(offlineURL(url))')
+        js = js.replace('fetch(url)', 'fetch(offlineURL(url))')
     return '<script>\n' + js.replace('</script', '<\\/script') + '\n</script>'
 
 

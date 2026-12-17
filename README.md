@@ -59,3 +59,17 @@ The mega format uses a game reserve of ₹2 Cr for retained players. Squad-plann
 To refresh the shortlist, run `python3 tools/extract-2027-roster.py source.pdf roster.json` with PyMuPDF, verify the rows, then update the data block in `game.js` and corresponding tests. To regenerate bid audio from the Kokoro model directory, run `python3 tools/generate-bid-bank.py path/to/voice/bids` using the script's full path.
 
 This is an unofficial fan game. It is unaffiliated with the IPL, BCCI and franchises.
+
+## Sharing and commentary
+
+Select **Share my team** after an auction to preview an image of the squad. Supported devices offer a native share sheet. **Save PNG** and **Copy text** work without a social account. You can also open another franchise from the table and share that squad. The card includes retained players and completed purchases. It leaves out player handles, room codes and seat keys.
+
+Matchday and Radio are synthetic Kokoro voices. The game loads short groups of names on demand, uses browser speech as a fallback and keeps the auction captions visible. The eight longer introductions take priority over short calls. To regenerate both full voice sets, install the dependencies listed in the commentary tools and run `python /path/to/ipl-auction/tools/generate-names.py` from the directory containing the Kokoro v1.0 ONNX model and voices file. The generator updates the group catalog automatically. This checkout uses device speech for Matchday player IDs 120–159. Radio includes the entire roster. Running the generator fills both sets.
+
+For human commentary, the host can open the sound menu during a live auction and select **Start live commentary**. Grant microphone permission only when you want everyone in the room to hear you, including watchers and new arrivals. Headphones help prevent echo. **Stop mic**, pause, ending the auction or leaving the page stops the broadcast. Guests can mute the host. The game does not record or upload microphone audio to a server. This feature requires a secure context, microphone permission and working peer connections.
+
+## Cloudflare Pages
+
+Run `python3 tools/package-pages.py ../iplauction18.zip` to package only the static site. The ZIP has index.html at its root for Cloudflare Pages Direct Upload. Use the project name `iplauction18` and verify the assigned address after deployment. No credentials belong in this repository.
+
+Additional checks include `node tests/mic.cjs` for microphone lifecycle using fake tracks, `node tests/names.cjs` for voice cue bounds using ffprobe and `node tests/sharing.cjs` for the PNG, text and native sharing payload in Playwright.

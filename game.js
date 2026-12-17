@@ -549,7 +549,7 @@ function megaQueue(){
  }
  return order.map(p=>p.id);
 }
-const PHOTOS=new Set(["adilrashid", "akashdeep", "benstokes", "camerongreen", "davidmiller", "fafduplessis", "geraldcoetzee", "glennmaxwell", "jacobduffy", "jakefrasermcgurk", "jamiesmith", "jaspritbumrah", "jonnybairstow", "joshinglis", "karnsharma", "maheeshtheekshana", "mayankagarwal", "mujeeburrahman", "mustafizurrahman", "prithvishaw", "quintondekock", "rachinravindra", "rohitsharma", "shaihope", "umeshyadav", "venkateshiyer", "viratkohli", "waninduhasaranga"]);
+const PHOTOS=new Set(["aidenmarkram", "arshdeepsingh", "bhuvneshwarkumar", "hardikpandya", "jofraarcher", "josbuttler", "klrahul", "krunalpandya", "kuldeepyadav", "mitchellmarsh", "mohammedshami", "mohammadsiraj", "rashidkhan", "ravindrajadeja", "rishabhpant", "ruturajgaikwad", "sanjusamson", "shreyasiyer", "shubmangill", "sunilnarine", "suryakumaryadav", "yashasvijaiswal", "yuzvendrachahal","adilrashid", "akashdeep", "benstokes", "camerongreen", "davidmiller", "fafduplessis", "geraldcoetzee", "glennmaxwell", "jacobduffy", "jakefrasermcgurk", "jamiesmith", "jaspritbumrah", "jonnybairstow", "joshinglis", "karnsharma", "maheeshtheekshana", "mayankagarwal", "mujeeburrahman", "mustafizurrahman", "prithvishaw", "quintondekock", "rachinravindra", "rohitsharma", "shaihope", "umeshyadav", "venkateshiyer", "viratkohli", "waninduhasaranga"]);
 const pkey=n=>n.normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'');
 const photo=p=>PHOTOS.has(pkey(p.name))?'img/'+pkey(p.name)+'.jpg':null;
 const inits=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
@@ -595,6 +595,7 @@ function tone(f,d,type='sine',v=.15,slide){const a=ac();if(!a||!soundOn)return;c
 const SND={bid(){tone(880,.09,'triangle',.12);tone(1320,.12,'sine',.06);},tick(){tone(1000,.05,'square',.04);},gavel(){if(soundOn)auctionAudio?.cue('sold');},unsold(){if(soundOn)auctionAudio?.cue('unsold');},lot(){if(soundOn)auctionAudio?.cue('intro');}};
 
 const paths={
+ share:'M12 15V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2',
  star:'m12 2 3.1 6.4 7 1-5.05 4.95 1.2 7L12 18l-6.25 3.35 1.2-7L1.9 9.4l7-1z',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  hammer:'M14 13 4 23l-3-3 10-10M10 6l7 7m-9-5 6-6m-1 12 6-6M12 1l9 9M6 7l9 9M12 22h11',
@@ -624,6 +625,10 @@ let lastEv=-1;
 const PFX='iplauction27v4-';
 let chosen='CSK',megaMode=true,disconnected=false,bestRTT=Infinity;
 const seats=new Map();
+const broadcastMic=window.createRoomMic?.({onChange(){
+ if(broadcastMic.live())auctionAudio?.stopSpeech();
+ const b=$('#mic-live');if(b)b.hidden=!broadcastMic.live();
+}});
 // Keep only solo progress. Rooms, seat tokens and guest names are never written here.
 const SAVE_KEY='ipl-solo-v4';
 function saveSolo(){
@@ -673,6 +678,7 @@ function broadcast(){
  render();
 }
 function leavePeer(){
+ broadcastMic?.stop();
  const previous=peer;peer=null;previous?.destroy();
  hostConn=null;conns=[];seats.clear();roomCode='';amWatcher=false;timeOff=0;bestRTT=Infinity;disconnected=false;
 }
@@ -696,7 +702,7 @@ function hostCreate(solo,team=chosen,mega=megaMode,demo=false){
    c.on('data',d=>{if(peer===host)onHostMsg(c,d);});
    c.on('close',()=>{
     if(peer!==host)return;
-    conns=conns.filter(x=>x!==c);
+    broadcastMic?.drop(c);conns=conns.filter(x=>x!==c);
     if(!c.joined)return;
     G.watch=G.watch.filter(w=>w.id!==c.peer);
     const h=G.humans.find(h=>h.id===c.peer);
@@ -726,7 +732,7 @@ function onHostMsg(c,d){
    if(!h){c.send({t:'nojoin',why:'The auction has started. Join as a watcher.'});return;}
    h.id=c.peer;h.left=false;G.teams[h.team].owner=c.peer;feed(h.name+' rejoined');
   }
-  c.joined=true;broadcast();return;
+  c.joined=true;broadcast();broadcastMic?.send(peer,c);return;
  }
  if(!c.joined)return;
  if(d.t==='ping'){c.send({t:'pong',sent:d.sent,now:Date.now()});return;}
@@ -752,6 +758,12 @@ function clientJoin(code,watch){
  if(!window.Peer){err('Live rooms need internet.');return;}
  leavePeer();isHost=false;amWatcher=watch;roomCode=code;G=null;
  const client=peer=new Peer();
+ broadcastMic?.mute(!voiceOn);
+ client.on('call',call=>{
+  if(!broadcastMic){call.close();return;}
+  const expected=peer===client&&hostConn?.open&&G?.phase!=='done'?PFX+code:null;
+  broadcastMic.receive(call,expected);
+ });
  const fail=msg=>{if(peer!==client)return;leavePeer();err(msg);};
  const timeout=setTimeout(()=>{if(!G)fail('Room unavailable. Check the code and try again.');},13000);
  client.on('open',id=>{
@@ -781,7 +793,7 @@ function clientJoin(code,watch){
    if(G.phase==='done')return;
    if($('#sheet').open)$('#sheet').close();
    $('.scouting')?.close();$('.voice-dialog')?.close();
-   disconnected=true;
+   broadcastMic?.stop();disconnected=true;
    UI.innerHTML='<div class="center"><div class="card"><h2>Connection lost</h2><p>Rejoin if the host still has the room open.</p><button class="btn" id="rejoin">Rejoin room</button><div id="err" role="status"></div><a href="./">Back home</a></div></div>';
    hudBuilt=false;lobbyEl=null;
    $('#rejoin').onclick=()=>{err('Rejoining…');clientJoin(code,watch);};
@@ -798,7 +810,7 @@ function send(m){
 function togglePause(){
  if(!isHost||G.phase!=='auction'||!G.lot||now()>=G.deadline&&!G.paused)return;
  if(G.paused){const delay=now()-G.paused;G.opensAt+=delay;G.deadline+=delay;G.hardClose+=delay;G.paused=0;scheduleAI();}
- else {G.paused=now();stopAI();}
+ else {G.paused=now();stopAI();broadcastMic?.stop();}
  ev('pause',{on:!!G.paused});broadcast();
 }
 function pickTeam(id,team){
@@ -1142,10 +1154,12 @@ function openRoomDialog(join){
 }
 
 function openCommentary(trigger){
+ const room=G?.phase==='auction'&&!G.solo&&broadcastMic;
  const dlg=el('dialog','player-pool voice-dialog');dlg.setAttribute('aria-labelledby','commentary-title');
  dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">AUCTION AUDIO</div><h2 id="commentary-title">Commentary</h2></div><form method="dialog"><button class="btn ghost">Close</button></form></div>
  <div class="pool-search"><label for="commentary-style">Voice style</label><select class="inp" id="commentary-style"><option value="matchday">Matchday · clear and measured</option><option value="radio">Radio · warm and lively</option></select></div>
- <div class="row"><button class="btn ghost" type="button" id="commentary-preview">Play sample bid</button><button class="btn ghost" type="button" id="commentary-toggle"></button></div><button class="btn ghost" id="sounds"></button><p>Captions stay on. Some names use your device’s voice.</p>`;
+ <div class="row"><button class="btn ghost" type="button" id="commentary-preview">Play sample bid</button><button class="btn ghost" type="button" id="commentary-toggle"></button></div><button class="btn ghost" id="sounds"></button><p>Both synthetic voices use Kokoro. Captions stay on. Your device can read names if a clip fails.</p>
+ ${room?`<div class="mic-zone">${isHost?`<p>Broadcast your microphone to everyone in this room, including watchers and new arrivals. The game does not record it. Use headphones to prevent echo.</p><button class="btn" id="talk"></button>`:'<p>When the host speaks live, their microphone replaces the automatic auctioneer. You can mute commentary independently.</p><button class="btn" id="hear-host" hidden>Play host audio</button>'}<div role="status" id="mic-status"></div></div>`:''}`;
  document.body.append(dlg);
  const style=$('#commentary-style',dlg),preview=$('#commentary-preview',dlg),toggle=$('#commentary-toggle',dlg);
  style.value=auctionAudio?.getProfile()||'matchday';
@@ -1153,7 +1167,21 @@ function openCommentary(trigger){
  $('#sounds',dlg).onclick=()=>{soundOn=!soundOn;remember("effects",soundOn);auctionAudio?.setEffectsMuted(!soundOn);if(soundOn){ac();unlockVoice();}paint();};
  style.onchange=()=>auctionAudio?.setProfile(style.value);
  preview.onclick=()=>{const selected=style.value;void auctionAudio?.unlock()?.then(()=>{if(dlg.open&&auctionAudio.getProfile()===selected){auctionAudio.stopSpeech();auctionAudio.bid('CSK',2.25);}});};
- toggle.onclick=()=>{voiceOn=!voiceOn;remember("speech",voiceOn);if(!voiceOn)auctionAudio?.stopSpeech();else unlockVoice();paint();};
+ toggle.onclick=()=>{voiceOn=!voiceOn;remember("speech",voiceOn);broadcastMic?.mute(!voiceOn);if(!voiceOn)auctionAudio?.stopSpeech();else unlockVoice();paint();};
+ if(room){
+  broadcastMic.paint();
+  if(isHost){
+   const talk=$('#talk');
+   talk.onclick=async()=>{
+    if(broadcastMic.broadcasting()){broadcastMic.stop();return;}
+    const owner=peer,status=$('#mic-status');
+    status.textContent='';talk.disabled=true;
+    try{await broadcastMic.start(owner,conns,()=>dlg.open&&peer===owner&&G?.phase==='auction');}
+    catch{status.textContent='Microphone unavailable. Check browser permissions and use HTTPS.';}
+    finally{talk.disabled=false;}
+   };
+  }else $('#hear-host').onclick=broadcastMic.listen;
+ }
  dlg.addEventListener('close',()=>{dlg.remove();trigger?.focus();},{once:true});paint();dlg.showModal();style.focus();
 }
 // Watchlists stay on this device. No scouting preferences travel with room state.
@@ -1330,7 +1358,7 @@ function buildHUD(){
  window.scrollTo(0,0);$('.room')?.close();hudBuilt=true;lobbyEl=null;
  UI.innerHTML=`<div class="arena">
  <header><div class="wrap nav">${brand()}<div class="live"><i></i>${G.solo?(G.demo?'Demo vs AI':'Vs AI'):'Room '+G.code}</div>
- <nav><button id="scout" aria-label="Player pool" title="Player pool">${icon('star')}<span>Player pool</span></button><button id="tms">${icon('shield')}Teams</button>${audioButton()}
+ <nav>${G.solo?'':`<button hidden id="mic-live" title="${isHost?'Stop broadcasting':'Host audio settings'}">${icon('mic')}${isHost?'Stop mic':'Host mic'}</button>`}<button id="scout" aria-label="Player pool" title="Player pool">${icon('star')}<span>Player pool</span></button><button id="tms">${icon('shield')}Teams</button>${audioButton()}
  ${isHost?`<button id="pz" class="square" aria-label="Pause" title="Pause">${icon('pause')}</button>`:''}</nav></div></header>
  <section class="wrap game">
   <div class="matchline"><div><strong>${CF().mega?'Mega auction':'2027 auction'}</strong><span id="lotn"></span></div><span id="upnext"></span></div>
@@ -1371,6 +1399,10 @@ function buildHUD(){
    pressed=null;send({t:'bid',lotIdx:G.lotIdx,amount:nextAmt()});navigator.vibrate?.(15);
   };
   if(G.solo)$('#pass').onclick=passLot;
+ }
+ if($('#mic-live')){
+  $('#mic-live').onclick=e=>isHost?broadcastMic?.stop():openCommentary(e.currentTarget);
+  broadcastMic?.paint();
  }
  $('#scout').onclick=()=>openPlayerPool();
  $('#tms').onclick=()=>openTeams(myTeam());
@@ -1518,8 +1550,10 @@ function handleEv(){
  const e=G.ev;if(!e||e.id===lastEv)return;lastEv=e.id;
  if(e.kind==='lot'){
   lastTickSec=-1;SND.lot();
-  const p=G.lot,clip=RECORDED_NAMES.includes(p.name)?p.name.toLowerCase().replace(/ /g,'-'):null;
+  const p=G.lot,clip=RECORDED_NAMES.includes(p.name)?p.name.toLowerCase().replace(/ /g,'-'):p;
   comm(lineLot(p),true,null,'intro',clip);
+  const next=POOL[G.queue[G.lotIdx+1]];
+  if(voiceOn&&next&&!broadcastMic?.live())auctionAudio?.prepare(next);
   const stage=$('.stage');stage.classList.remove('intro');void stage.offsetWidth;stage.classList.add('intro');
  }else if(e.kind==='pause'){
   comm(e.on?'We will take a short break.':'Paddles up!',true,null,'intro',e.on?'pause':'resume');
@@ -1532,9 +1566,9 @@ function handleEv(){
    $('.stage').append(flag);setTimeout(()=>flag.remove(),1140);
   }
   const card=$('#cur');card.classList.remove('bid-hit');void card.offsetWidth;card.classList.add('bid-hit');
-  comm(lineBid(e).t,false);if(voiceOn)auctionAudio?.bid(e.team,e.amt);
+  comm(lineBid(e).t,false);if(voiceOn&&!broadcastMic?.live())auctionAudio?.bid(e.team,e.amt);
  }else if(e.kind==='sold'){
-  SND.gavel();comm(lineSold(e),false);if(voiceOn)auctionAudio?.bid(e.team,e.amt,true);
+  SND.gavel();comm(lineSold(e),false);if(voiceOn&&!broadcastMic?.live())auctionAudio?.bid(e.team,e.amt,true);
   soldCard(POOL[e.p],e.team,e.amt);
   if(e.team===myTeam())navigator.vibrate?.([40,40,120]);
  }else if(e.kind==='unsold'){
@@ -1547,7 +1581,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function words(v){v=Math.round(v*100);const cr=Math.floor(v/100),l=v%100;if(!cr)return l+' lakh';return cr+(cr===1?' crore':' crore')+(l?' '+l+' lakh':'');}
 function unlockVoice(welcome){auctionAudio?.unlock(voiceOn?welcome:undefined);}
 const spokenAmounts=t=>t.replace(/(\d+) crore (\d+) lakh/g,'$1 crore and $2 lakh');
-function speak(t,kind='bid',clip=null,after=''){if(voiceOn)auctionAudio?.say(spokenAmounts(t),{kind,clip,after:spokenAmounts(after)});}
+function speak(t,kind='bid',clip=null,after=''){if(voiceOn&&!broadcastMic?.live())auctionAudio?.say(spokenAmounts(t),{kind,clip,after:spokenAmounts(after)});}
 function comm(t,spk,say2,kind='intro',clip=null,after=''){const c=$('#cm');if(c)c.textContent=t;if(spk)speak(t,kind,clip,after);else if(say2)speak(say2,'bid');}
 function lineLot(p){if(p.retained)return `Next up, ${p.name}. ${ROLEN[p.role]}. Bidding starts at two crore.`;const r=ROLEN[p.role].toLowerCase(),o=p.os?`overseas ${r} from ${CTY[p.cty]||p.cty}`:`Indian ${r}`;
  const open=pick(['Next up.','Here comes our next player.','Lot number '+(G.lotIdx+1)+'.']);
@@ -1613,11 +1647,15 @@ function paintRoster(){
  const markup=`<div class="roster-summary"><h4>${t.n}</h4>
  <p>${own?esc(own.name)+(own.left?' (away)':''):'Computer'} · ${sizeOf(tm)}/${CF().squad} players · ${tm.os}/${CF().os} overseas</p>
  <div><strong>${fmt(tm.purse)}</strong> remaining · ${fmt(spend)} spent at auction</div><div class="roles">${roles}</div></div>
+ ${G.phase==='done'?`<button class="btn ghost" id="share-roster">${icon('share')}Share ${t.c} squad</button>`:''}
  ${!tm.squad.length?'<p class="roster-empty">No signings yet.</p>':''}
  <ol class="roster-list">${people.map(s=>{
   const p=POOL[s.p];return `<li class="${s.amt?'roster-signing':'retention'}">${avatar(p,'sm','lazy')}<span><strong>${esc(p.name)}</strong><small>${ROLEN[p.role]} · ${p.cty}</small></span><b>${s.amt?fmt(s.amt):'Retained'}</b></li>`;
  }).join('')}</ol>`;
- if(out._markup!==markup)out.innerHTML=out._markup=markup;
+ if(out._markup!==markup){
+  out.innerHTML=out._markup=markup;
+  if($('#share-roster',out))$('#share-roster',out).onclick=()=>shareTeam(t.c);
+ }
 }
 let resShown=false;
 function continueMega(){
@@ -1625,21 +1663,49 @@ function continueMega(){
  G.demo=false;G.phase='auction';G.queue=megaQueue();resShown=false;
  nextLot();tickT=setInterval(hostTick,100);
 }
+function shareTeam(code){
+ const tm=G.teams[code];
+ if(G.phase!=='done'||!tm||tm.off)return;
+ const players=[...tm.squad,...tm.kept.map(p=>({p}))].map(({p,amt})=>{
+  const player=POOL[p];
+  return {name:player.name,role:ROLEN[player.role],os:player.os,price:amt?fmt(amt):'Retained',kept:!amt};
+ });
+ window.showSquadCard({club:TM[code],season:G.demo?'10-lot demo':CF().mega?'Mega auction':'2027 squads',
+  players,overseas:tm.os,spent:fmt(r2(tm.startPurse-tm.purse)),left:fmt(tm.purse)});
+}
 function showResults(){
  if(resShown)return;resShown=true;hudBuilt=false;window.scrollTo(0,0);
+ broadcastMic?.stop();
  $('.scouting')?.close();$('.voice-dialog')?.close();
  if($('#sheet').open)$('#sheet').close();$('.room')?.close();
  const me=myTeam(),top=[...G.sold].sort((a,b)=>b.amt-a.amt)[0];
  const field=TEAMS.filter(t=>!G.teams[t.c].off).sort((a,b)=>Number(b.c===me)-Number(a.c===me));
- UI.innerHTML=`<div class="center"><div class="card results">
- <div class="lbl">${CF().mega?'Mega auction':'Season 2027'}</div><h2>${G.demo?'Demo complete':'Auction closed'}</h2>
- ${G.demo?'<button class="btn" id="continue">Continue mega auction</button><p>Keep your squad and purse for the next set.</p>':''}
- <p>${G.sold.length} sold · ${G.offered-G.sold.length} unsold · ${G.queue.length-G.offered} unoffered</p>
- ${top?`<div class="record">${avatar(POOL[top.p],'sm')}<div><small>Highest bid · ${top.team}</small><strong>${esc(POOL[top.p].name)}</strong></div><b>${fmt(top.amt)}</b></div>`:''}
- <div class="row recap-actions"><button class="btn ghost" id="ledger">${icon('book')}Lot history</button><button class="btn ghost" id="export">${icon('download')}Save CSV</button></div>
+ const focus=TM[me]||TM[top?.team]||field[0],tm=G.teams[focus.c];
+ const purchases=[...tm.squad].sort((a,b)=>b.amt-a.amt);
+ const total=G.sold.reduce((sum,s)=>sum+s.amt,0);
+ UI.innerHTML=`<div class="center finish"><section class="results">
+ <div class="end-head"><div><div class="lbl">${CF().mega?'Mega auction':'Season 2027'} · ${G.offered} lots</div><h2>${G.demo?'Demo complete':'Auction closed'}</h2></div>
+ <div class="end-buttons">${G.demo?'<button class="btn" id="continue" title="Keep your squad and purse for the next set">Continue mega auction</button>':''}<a href="./" class="btn ghost">Play again</a></div></div>
+ <div class="end-grid">
+ <div class="summary">
+ <section class="club-recap" style="--club:${focus.col}">
+ <div class="lbl">${me?'Your squad':top?'Highest bidder':'Franchise'}</div>
+ <div class="recap-club">${teamMark(focus)}<h3>${focus.n}</h3></div>
+ <div class="figures"><div>Players<b>${sizeOf(tm)}/25</b></div><div>Overseas<b>${tm.os}/8</b></div><div>Purse left<b>${fmt(tm.purse)}</b></div></div>
+ <div class="lbl">Top signings</div>
+ ${purchases.length?purchases.slice(0,3).map(s=>{
+  const p=POOL[s.p];return `<div class="record">${avatar(p,'sm')}<div><strong>${esc(p.name)}</strong><small>${ROLEN[p.role]}</small></div><b>${fmt(s.amt)}</b></div>`;
+ }).join(''):`<p>${tm.kept.length?'No new purchases. Your retained players remain in the squad.':'No signings in this auction.'}</p>`}
+ <button class="btn" id="share-team">${icon('share')}${me?'Share my team':'Share '+focus.c+' squad'}</button>
+ </section>
+ ${top?`<div class="record highest">${avatar(POOL[top.p],'sm')}<div><small>Highest bid · ${top.team}</small><strong>${esc(POOL[top.p].name)}</strong></div><b>${fmt(top.amt)}</b></div>`:''}
+ <div class="row recap-actions"><button class="btn ghost" id="ledger">${icon('book')}Lot history</button><button class="btn ghost" id="export">${icon('download')}Save CSV</button></div></div>
+ <section class="standings-table"><div class="figures"><div>Sold<b>${G.sold.length}</b></div><div>Unsold<b>${G.offered-G.sold.length}</b></div><div>Total spent<b>${fmt(total)}</b></div></div>
  <div class="results-row lbl"><span>View squad</span><span>Players</span><span>Purse left</span></div>
- ${field.map(t=>`<button class="results-row" data-team="${t.c}"><span>${teamMark(t)}${t.c}${t.c===me?' · You':''}</span><b>${sizeOf(G.teams[t.c])}/25</b><span>${fmt(G.teams[t.c].purse)} ${icon('arrow')}</span></button>`).join('')}
- <a href="./" class="btn">Play again</a></div></div>`;
+ ${field.map((t,i)=>`<button class="results-row" style="--delay:${i*32}ms" data-team="${t.c}"><span>${teamMark(t)}${t.c}${t.c===me?' · You':''}</span><b>${sizeOf(G.teams[t.c])}/25</b><span>${fmt(G.teams[t.c].purse)} ${icon('arrow')}</span></button>`).join('')}
+ <small>${G.queue.length-G.offered} unoffered · Select a team to view or share its squad.</small></section>
+ </div></section></div>`;
+ $('#share-team').onclick=()=>shareTeam(focus.c);
  $('#ledger').onclick=()=>openPlayerPool(true);
  $('#export').onclick=exportLots;
  if(G.demo)$('#continue').onclick=continueMega;

@@ -567,3 +567,70 @@ button.results-row:hover{color:var(--gold)}
  .hero .modes button{font-size:11px;padding:9px 7px}
  .clock-picker select{font-size:11px}
 }
+
+/* The final score sheet and the share preview use the same squad totals. */
+.finish{padding:clamp(20px,4vw,52px) 0;place-items:start center}
+.results{width:min(1080px,93vw);margin:auto}
+.end-head,.recap-club,.end-buttons,.share-buttons{display:flex;align-items:center;gap:12px}
+.end-head{justify-content:space-between;margin-bottom:24px}
+.end-head .lbl{color:var(--gold)}
+.end-head h2,.recap-club h3{font:var(--display);text-transform:uppercase}
+.end-head h2{font-size:clamp(42px,5vw,74px);margin-top:8px}
+.end-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:20px}
+.summary,.standings-table,.club-recap{min-width:0}
+.standings-table,.club-recap{padding:clamp(18px,2.1vw,29px);border:1px solid var(--line);border-radius:18px;background:#0b182df5;animation:enter .45s var(--in) both}
+.club-recap{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--club) 32%,transparent),transparent 63%),#0b182d;border-top:3px solid var(--club)}
+.recap-club{margin:16px 0 24px}
+.recap-club .team-mark{width:72px;height:72px}
+.recap-club h3{font-size:clamp(30px,3vw,43px);max-width:13ch;line-height:.98}
+.figures{display:grid;grid-template-columns:.9fr 1fr 1.4fr;margin-bottom:22px;background:#030a184f;border-radius:11px;padding:14px 0}
+.figures div{color:#becde2;font-size:12px;display:grid;gap:4px;justify-content:center}
+.figures div+div{border-left:1px solid var(--line)}
+.figures b{font-size:clamp(16px,1.5vw,23px);color:white;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.figures div:last-child b{color:var(--gold)}
+.club-recap .record{padding:12px 0;margin:0;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.club-recap p,.standings-table>small{color:var(--mut);display:block;margin-top:14px}
+.highest{background:#1e2737}
+#share-team,#share-roster{margin-top:18px;width:100%}
+.standings-table .results-row{padding-block:9px}
+.standings-table button{animation:enter .38s var(--delay) var(--in) backwards}
+.standings-table button:hover{background:#192844}
+.share-sheet{width:min(96vw,520px);max-height:96dvh;padding:20px}
+.poster-preview{display:grid;place-items:center;min-height:110px;margin:18px 0}
+.poster-preview canvas{display:block;max-width:100%;max-height:61dvh;border:1px solid var(--line);border-radius:9px;animation:enter .32s var(--in)}
+.share-buttons{gap:7px}
+.share-buttons .btn{padding-inline:7px;flex:1}
+.share-status{margin-top:12px;font-size:13px;text-align:center;color:var(--mut)}
+.mic-zone{border-top:1px solid var(--line);margin-top:18px}
+.mic-zone .btn{width:100%;margin-top:12px}
+.mic-zone [aria-pressed=true],#mic-live{background:#ae2a39;color:white;border-color:#ff7684}
+#mic-live{border-radius:7px;min-height:34px;padding:0 9px;font-size:12px}
+#mic-live .icon{width:16px}
+@keyframes liveBid{from{transform:translateX(-8px);opacity:.4}}
+.bid-hit #bids li:first-child{animation:liveBid .28s var(--in)}
+#saved-flag:not([hidden]){animation:enter .4s var(--in)}
+@media(max-width:800px){
+ .end-grid{grid-template-columns:1fr;gap:0}
+ .results{max-width:560px}
+ .end-head{flex-wrap:wrap;gap:18px;margin-bottom:16px}
+ .end-buttons .btn{font-size:13px;padding-inline:10px}
+ .recap-club .team-mark{width:56px;height:56px}
+ .standings-table .results-row{grid-template-columns:1.2fr .6fr 1fr}
+ .standings-table .results-row span{gap:4px}
+ .standings-table .results-row .team-mark{width:27px}
+ .share-buttons .btn{font-size:13px}
+ .arena:has(#mic-live:not([hidden])) .brand{display:none}
+ #mic-live .icon{display:none}
+}
+@media(max-width:420px){
+ .end-buttons{gap:7px}
+ .end-buttons .btn{padding-inline:7px;font-size:12px}
+ .standings-table,.club-recap{padding:15px}
+ .standings-table .results-row{font-size:11px}
+ .standings-table .results-row .icon{display:none}
+ .figures div{font-size:11px}
+ .figures b{font-size:15px}
+ .arena:has(#mic-live:not([hidden])) .live{display:none}
+ .share-sheet{padding:13px}
+ .share-buttons .btn{font-size:12px}
+}

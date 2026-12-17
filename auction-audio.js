@@ -45,11 +45,40 @@
    const rem=lakh?(lakh%5===0?[lakh+'L']:[...integerTokens(lakh),'lakh']):[];
    return [...crore,...(cr&&lakh?['and']:[]),...rem];
   }
+  // Keep at most two decoded groups of 40 names. The browser may cache the MP3s.
+  const nameCache=new Map();
+  let catalog;
+  async function available(key){
+   if(!catalog){
+    const url='voice/names/catalog.json';
+    catalog=fetch(url).then(r=>r.json()).catch(e=>{catalog=null;throw e;});
+   }
+   return (await catalog).includes(key);
+  }
+  function loadNames(player){
+   const key=profile+'-'+Math.floor(player.id/40);
+   if(nameCache.has(key))return nameCache.get(key);
+   if(nameCache.size>=2)nameCache.delete(nameCache.keys().next().value);
+   const group=available(key).then(found=>{
+    if(!found)throw Error('Use device voice for this group');
+    return loadAudioPair('voice/names/'+key);
+   }).catch(error=>{
+    if(nameCache.get(key)===group)nameCache.delete(key);
+    throw error;
+   });
+   nameCache.set(key,group);return group;
+  }
+  function loadAudioPair(base){
+   const get=async(url,kind)=>{
+    const response=await fetch(url);
+    if(!response.ok)throw Error('Commentary unavailable');
+    return response[kind]();
+   };
+   return Promise.all([get(base+'.mp3','arrayBuffer').then(b=>ctx.decodeAudioData(b)),get(base+'.json','json')]);
+  }
   function loadBank(style){
    if(bankCache.has(style))return bankCache.get(style);
-   const base='voice/bids/'+style;
-   const get=async(url,kind)=>{const response=await fetch(url);if(!response.ok)throw new Error('Bid voice unavailable');return response[kind]();};
-   const loading=Promise.all([get(base+'.mp3','arrayBuffer').then(b=>ctx.decodeAudioData(b)),get(base+'.json','json')]).catch(e=>{bankCache.delete(style);throw e;});
+   const loading=loadAudioPair('voice/bids/'+style).catch(e=>{bankCache.delete(style);throw e;});
    bankCache.set(style,loading);return loading;
   }
   function dispatchBid(line){
@@ -86,10 +115,13 @@
    const next=pending;pending=null;
    if(next&&(ranks[next.kind]>=2||Date.now()-next.at<(next.kind==='count'?950:2000)))dispatch(next);
   }
+  function recorded(clip){
+   return clips.has(clip)||(Number.isInteger(clip?.id)&&typeof clip.name==='string');
+  }
   function dispatch(line){
    if(line.team){dispatchBid(line);return;}
    const native=()=>synth&&Utterance&&!voiceFailed;
-   if(!clips.has(line.clip)||ctx?.state!=='running'||typeof fetch!=='function'){
+   if(!recorded(line.clip)||!ctx||ctx.state==='closed'||typeof fetch!=='function'){
     if(native())speak(line);else advance();return;
    }
    const playing={stop(){try{playing.node?.stop();}catch{}}};
@@ -102,12 +134,18 @@
     else advance();
    }
    timeout=setTimeout(()=>finish(true),line.kind==='count'?425:1000);
-   loadClip(line.clip).then(buffer=>{
+   const name=typeof line.clip==='object'?line.clip:null;
+   const audio=name?loadNames(name):loadClip(line.clip).then(b=>[b]);
+   audio.then(([buffer,manifest])=>{
     if(active!==playing)return;
+    if(ctx.state!=='running')throw Error('Audio suspended');
+    const range=name?manifest[name.name]:null;
+    if(name&&(!range||range[0]<0||range[1]<=0||range[0]+range[1]>buffer.duration+.02))throw Error('Missing name');
     const source=ctx.createBufferSource();playing.node=source;source.buffer=buffer;
     source.connect(ctx.destination);
     source.onended=()=>{source.disconnect();finish(false);};
-    source.start();clearTimeout(timeout);duck(true);
+    if(range)source.start(0,range[0],range[1]);else source.start();
+    clearTimeout(timeout);duck(true);
    }).catch(()=>finish(true));
   }
   function chooseVoice(){
@@ -147,7 +185,7 @@
   }
   function say(value,{priority=false,kind=priority?'intro':'bid',clip=null,after=''}={}){
    const text=typeof value==='string'?value.trim().slice(0,230):'';
-   if(!text||!unlocked||(!clips.has(clip)&&(!synth||!Utterance||voiceFailed)))return false;
+   if(!text||!unlocked||(!recorded(clip)&&(!synth||!Utterance||voiceFailed)))return false;
    if(!Object.prototype.hasOwnProperty.call(ranks,kind))kind='bid';
    return enqueue({text,kind,clip,after,at:Date.now()});
   }
@@ -220,6 +258,9 @@
    if(effectsMuted)nodes.forEach(source=>{try{source.stop();}catch{}});
   }
   publish();
-  return {unlock,say,cue,stopSpeech,setEffectsMuted,getProfile,setProfile,bid};
+  function prepare(player){
+   if(player&&ctx&&typeof fetch==='function')loadNames(player).catch(()=>{});
+  }
+  return {unlock,say,cue,stopSpeech,setEffectsMuted,prepare,getProfile,setProfile,bid};
  };
 })();
