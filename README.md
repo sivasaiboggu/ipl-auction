@@ -57,3 +57,10 @@ Players connect directly to the host over WebRTC. PeerJS's public broker only he
 Player photos are from Wikimedia Commons and used under their Creative Commons licences. Players without a free photo show their initials.
 
 This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
+
+### Bid timing and sound
+
+- A computer bidder can open a lot on its own after the player introduction. It can neither bid after the hammer nor bid while the room is paused. Computer bids are capped at five per lot, and every lot has a hard closing time. The host can stop and resume computer bids separately from pausing the auction.
+- Use **Teams** or tap a franchise in the score strip to see signings, prices, remaining purse and overseas slots.
+- Use **Voice** in the auction toolbar to test spoken commentary. Voices come from the device and may not be installed; the on-screen commentary works without audio. **Sound** controls effects. The SOLD fanfare is original and does not use IPL broadcast audio.
+- Franchise marks are served from the [IPL team directory](https://www.iplt20.com/teams) to identify the franchises. If a mark can’t load, the team initials remain readable.
