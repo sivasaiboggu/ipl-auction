@@ -1,4 +1,4 @@
-/* IPL Mini Auction 3D — live rooms (PeerJS, host-authoritative) + three.js hall */
+/* IPL Auction 3D — live rooms (PeerJS, host-authoritative) + three.js hall */
 (function(){
 'use strict';
 const $=(s,r=document)=>r.querySelector(s);
@@ -340,7 +340,7 @@ function init3D(){
  // backdrop LED wall
  const wc=document.createElement('canvas');wc.width=1024;wc.height=256;const wx=wc.getContext('2d');
  const g=wx.createLinearGradient(0,0,1024,0);g.addColorStop(0,'#0c0c0f');g.addColorStop(.5,'#17171c');g.addColorStop(1,'#0c0c0f');wx.fillStyle=g;wx.fillRect(0,0,1024,256);
- wx.font='800 84px Inter,Arial';wx.textAlign='center';wx.fillStyle='#F4F4F5';wx.fillText('MINI AUCTION',512,148);wx.font='600 24px Inter,Arial';wx.fillStyle='#F5C542';wx.fillText('IPL EDITION',512,200);
+ wx.font='800 84px Inter,Arial';wx.textAlign='center';wx.fillStyle='#F4F4F5';wx.fillText('IPL AUCTION',512,148);wx.font='600 24px Inter,Arial';wx.fillStyle='#F5C542';wx.fillText('BIDDING HALL',512,200);
  for(let i=0;i<1024;i+=6){wx.fillStyle='rgba(0,0,0,.12)';wx.fillRect(i,0,2,256);}
  const wall=new THREE.Mesh(new THREE.PlaneGeometry(16,4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(wc)}));wall.position.set(0,5.2,-8);S.add(wall);
  // podium
@@ -377,7 +377,7 @@ function drawCard(p,sold){
  if(!cardCv)return;const x=cardCv.getContext('2d'),W=512,H=720;
  const paint=img=>{
  x.fillStyle='#111114';x.fillRect(0,0,W,H);
- if(!p){x.fillStyle='#F5C542';x.textAlign='center';x.font='800 72px Inter,Arial';x.fillText('IPL',W/2,330);x.fillStyle='#fff';x.font='700 32px Inter,Arial';x.fillText('MINI AUCTION',W/2,380);cardTex.needsUpdate=true;return;}
+ if(!p){x.fillStyle='#F5C542';x.textAlign='center';x.font='800 72px Inter,Arial';x.fillText('IPL',W/2,330);x.fillStyle='#fff';x.font='700 32px Inter,Arial';x.fillText('AUCTION',W/2,380);cardTex.needsUpdate=true;return;}
  if(img){const ih=520,iw=ih*img.width/img.height;x.drawImage(img,(W-iw)/2,0,iw,ih);}
  else{const g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,'#2a2a31');g.addColorStop(1,'#16161a');x.fillStyle=g;x.fillRect(0,0,W,520);x.fillStyle='rgba(255,255,255,.9)';x.textAlign='center';x.font='800 170px Inter,Arial';x.fillText(inits(p.name),W/2,330);}
  const f=x.createLinearGradient(0,300,0,560);f.addColorStop(0,'rgba(17,17,20,0)');f.addColorStop(1,'#111114');x.fillStyle=f;x.fillRect(0,300,W,260);
@@ -589,7 +589,7 @@ function showHome(){
  const teams='Franchises: '+TEAMS.map(t=>t.n).join(', ');
  s.innerHTML=`<div class="hwrap">
  <div class="brand">IPL AUCTION SIMULATOR</div>
- <h1 class="hero">Paddle<span class="rot">Room</span></h1>
+ <h1 class="hero">IPL <span class="rot">Auction</span></h1>
  <p class="lede">Raise your paddle. Build your squad. Run an auction solo or fill the room with friends.</p>
  </div>
  <div class="marq" role="img" aria-label="${teams}"><div class="mtrack" aria-hidden="true"><div class="mgroup">${tiles}</div><div class="mgroup">${tiles}</div></div></div>
@@ -650,8 +650,8 @@ function showLobby(){
  if(isHost)lobbyEl.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=g.dataset.k;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:+v;G.cfg[k]=v;tone(520,.05,'triangle',.08);broadcast();}));
  const back=$('#solo-back',lobbyEl);if(back)back.onclick=()=>{lobbyEl.remove();lobbyEl=null;G=null;showHome();$('#solo-custom').focus();};
  const go=$('#go',lobbyEl);if(go)go.onclick=()=>{ac();unlockVoice();startAuction();};
- const sh=$('#shr',lobbyEl);if(sh)sh.onclick=()=>{const txt=`Join my PaddleRoom auction! Room code: ${G.code}`;const url=(location.protocol.startsWith('http')&&!/hark/.test(location.host))?location.origin+location.pathname+'?room='+G.code:'';
-  if(navigator.share)navigator.share({title:'PaddleRoom',text:txt,url:url||undefined}).catch(()=>{});else{try{navigator.clipboard.writeText(txt+(url?' '+url:''));sh.textContent='Copied!';}catch(e){sh.textContent='Code: '+G.code;}}};
+ const sh=$('#shr',lobbyEl);if(sh)sh.onclick=()=>{const txt=`Join my IPL Auction room! Room code: ${G.code}`;const url=(location.protocol.startsWith('http')&&!/hark/.test(location.host))?location.origin+location.pathname+'?room='+G.code:'';
+  if(navigator.share)navigator.share({title:'IPL Auction',text:txt,url:url||undefined}).catch(()=>{});else{try{navigator.clipboard.writeText(txt+(url?' '+url:''));sh.textContent='Copied!';}catch(e){sh.textContent='Code: '+G.code;}}};
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 let hudBuilt=false;

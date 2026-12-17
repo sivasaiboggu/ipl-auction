@@ -1,4 +1,4 @@
-# PaddleRoom
+# IPL Auction
 
 Every year we'd watch the IPL auction and argue about who overpaid for whom. So I built a small version we could actually play: you and your friends each take a franchise, a player comes up, and you bid against each other until the hammer drops.
 
