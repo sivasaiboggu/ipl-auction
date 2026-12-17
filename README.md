@@ -1,82 +1,75 @@
-# IPL Auction
+# IPL Auction · 2027
 
-Every year we'd watch the IPL auction and argue about who overpaid for whom. So I built a small version we could actually play: you and your friends each take a franchise, a player comes up, and you bid against each other until the hammer drops.
+Choose one of ten franchises and bid against nine computer teams or invite friends to a live room. The game runs in a browser without a sign-in or build step.
 
-It runs in the browser. Nobody signs up. One person creates a room, everyone else joins with the code, and that's it.
+## Play
 
-**Play it here → [iplauction-51v.pages.dev](https://iplauction-51v.pages.dev/)**
+- **Mega auction** starts every franchise with ₹120 Cr and an empty squad. The first ten lots are marquee players, followed by sets of batters, all-rounders, wicketkeepers and bowlers. All 479 names are eligible. The auction ends when the pool is exhausted or nobody can make another purchase.
+- **Demo vs AI** plays the same ten opening lots with the same budgets and bidding rules. Select **Continue mega auction** on the results screen to carry your squad, purse and opponents into lot 11.
+- **2027 squads** uses the November retention snapshot. The auction starts with 184 players already attached to franchises and follows the 295-player updated shortlist. Each team begins with its published remaining purse.
 
----
+The squad cap is 25 players, including up to eight overseas players. Choose an 8, 12 or 20 second bid clock. The default is 12 seconds, starting after the introduction. Tap **Bid** or press Space to offer the displayed price. Every accepted bid from a person or computer restarts the full countdown, even after a long bidding contest. Rivals weigh roles, slots, cash reserves and the current price, can make jump bids for stars and stop for the last two seconds. The host checks all bids against the current lot and price.
 
-## How a game goes
+Solo games save in the same browser when local storage is available. **Pass** lets rivals settle the current lot unless you lead. To fast-forward all remaining lots, pause and confirm **Simulate remaining lots**. Select a team to see its signings, overseas count and spending.
 
-**Solo Auction:** Start a one-click eight-lot session with Chennai Super Kings, a ₹25 Cr purse and an eight-second bid clock. For a full field with your own franchise and rules, select **Choose team and rules**. Both modes use the same live auction engine as multiplayer and don’t require an account.
+## Plan a squad
 
-1. Open the site, type your name and tap **Create a live room**.
-2. Pick the rules: purse per team, squad size, overseas limit and how long each bid lasts.
-3. Send the room code (or the invite link) to your friends. They tap **Join & bid** and pick a team.
-4. Hit start. Each player gets a quick intro, then bidding opens.
-5. Every bid resets the clock. When it runs out, the player goes to the highest bidder.
-6. At the end you get every squad side by side, so the arguing can begin.
+1. Choose the auction format, clock and franchise. The opening lineup follows the selected format. **Demo vs AI** always uses the first ten mega auction lots.
+2. Star players in **Opening lots** or **Player pool**. Filter by role or list, search by name, country or team and sort by lot, name or base price. Stars and audio preferences stay in this browser when local storage is available.
+3. Open **Player pool** during play to see upcoming players and previous sales. Solo bidding pauses while you browse. In a live room the host still controls the clock.
+4. In a solo auction, use **Pause → Manage watchlist** to change your targets. **Skip to** simulates the current and intervening lots after confirmation. Rivals can outbid you. The next starred player gets a full clock if the auction is still open. **Save & exit** keeps a single solo game on this device.
+5. The bid desk shows the purse you would have left at the quoted price. Select a franchise to review its squad by role. At the end, **Lot history** shows sold and unsold players. **Save CSV** exports every offered lot with prices in lakh.
 
-Friends who just want to follow along can tap **Watch**. Watchers see every bid as it happens and get their own fan chat and reactions, which players can't see.
+## Live rooms
 
-## What's in it
+Select **Play with friends**, create a room and share its link or five-character code. Each bidder picks a different franchise. Hosts can change the clock before starting and fill remaining seats with computer bidders. Watchers have their own chat. The host tab runs the game and must stay open. A disconnected guest can rejoin the same room from their original tab if session storage is available.
 
-- Live rooms for up to 10 teams, synced peer-to-peer
-- Empty franchises can be left out or filled with computer bidders
-- An auctioneer who calls the bids out loud, plus a live commentary line
-- Player intro cards, a rolling bid counter and a SOLD reveal in the winning team's colours
-- A small 3D auction hall in the background
-- Pause, rejoin if your phone drops, and a solo mode for practice
+Rooms use the bundled PeerJS client, public signaling service and browser WebRTC connections. Internet access and a network that permits direct WebRTC connections are required. All participants need the same game version. The player list is a snapshot. The wins and prices are generated by gameplay, independent of official auction results.
 
-## Running it yourself
+## Run and test
 
-It's plain HTML and JavaScript with no build step. Serve the folder with anything:
+Serve the project from the repository root and open `http://localhost:8879`.
 
-```bash
-python3 -m http.server 8080
+```sh
+python3 -m http.server 8879
 ```
 
-Then open `http://localhost:8080`.
+Run the tests in a separate terminal. The first two need only Node. Browser tests use Playwright. Set `CHROMIUM_PATH` to use an existing Chromium binary.
 
-One thing to know: the room lives in the host's browser. If the host closes the tab, the room ends for everyone, so the host should keep their screen on.
+```sh
+node tests/quick-solo.cjs
+node tests/bid-vocabulary.cjs
+npm install --no-save --package-lock=false playwright peer
+npx playwright install chromium
+node tests/auction-smoke.cjs
+node tests/scouting.cjs
+node tests/rooms.cjs
+```
 
-## How it's put together
+The room test runs a local signaling broker for real WebRTC. In a sandbox without routable network interfaces, use `LOCAL_TRANSPORT=1 node tests/rooms.cjs` to test the same flow with a browser BroadcastChannel adapter. This variant tests room logic and UI only.
 
-| File | What it does |
-| --- | --- |
-| `index.html` | The page that loads everything |
-| `game.js` | The whole game: rooms, bidding, UI and the 3D hall |
-| `three.min.js` | three.js, for the 3D scene |
-| `peerjs.min.js` | PeerJS, for connecting players without a server |
-| `img/` | Player photos |
+For a self-contained game export, run `python3 tools/export-game.py ../IPL-Mega-Auction.html`. Open the resulting file in a browser to play solo offline. The file includes artwork, commentary and credits. Use a web server for multiplayer.
 
-Players connect directly to the host over WebRTC. PeerJS's public broker only helps them find each other; it doesn't see the game.
+## Data and audio
 
-## Credits
+[Updated IPL shortlist, 16 December 2026](https://www.iplt20.com/cms/files/jot2qw8s50z1/1C2rzkzPKzoAooxX6DUxJ2/b633d1609992f6d5e4b1ba340ecf1be2/TATA_IPL_2027_Auction_List_16th_December.pdf) · [Retentions and opening balances, 18 November](https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced) · [Photo, audio and font credits](credits.html)
 
-Player photos are from Wikimedia Commons and used under their Creative Commons licences. Players without a free photo show their initials.
+The mega format uses a game reserve of ₹2 Cr for retained players. Squad-planning roles, computer valuations and the marquee order are game choices. Player cards show available photos and use initials for missing portraits. The audio menu includes Matchday and Radio voices, independent effects and captions. Spoken names without recorded clips depend on the device’s speech support.
 
-This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
+To refresh the shortlist, run `python3 tools/extract-2027-roster.py source.pdf roster.json` with PyMuPDF, verify the rows, then update the data block in `game.js` and corresponding tests. To regenerate bid audio from the Kokoro model directory, run `python3 tools/generate-bid-bank.py path/to/voice/bids` using the script's full path.
 
-### Bid timing and sound
+This is an unofficial fan game. It is unaffiliated with the IPL, BCCI and franchises.
 
-- Computer bidders can open a lot on their own. Each franchise weighs squad needs, overseas slots, and cash in reserve before bidding. Rivals can’t extend the bidding clock and step back before the final call. Pausing the auction pauses every bidder.
-- Use **Teams** or tap a franchise in the score strip to see signings, prices, remaining purse and overseas slots.
-- Use **Commentary** in the auction toolbar to test spoken commentary. Bundled calls play with no voice service; dynamic calls prefer natural device voices when available. Rapid bids do not cut off introductions or sale calls. The on-screen commentary works without audio. **Sound** controls effects. The SOLD fanfare is original and does not use IPL broadcast audio.
-- Franchise marks are sourced from the [IPL team directory](https://www.iplt20.com/teams) and served locally to avoid a third-party dependency during play. Marks identify the teams in this unofficial fan game and belong to their respective owners. Initials are shown if a mark fails to load.
+## Sharing and commentary
 
-### 2027 shortlist
+Select **Share my team** after an auction to preview an image of the squad. Supported devices offer a native share sheet. **Save PNG** and **Copy text** work without a social account. You can also open another franchise from the table and share that squad. The card includes retained players and completed purchases. It leaves out player handles, room codes and seat keys.
 
-Browse the 295 players from the IPL's [updated 16 December shortlist](https://www.iplt20.com/cms/files/jot2qw8s50z1/1C2rzkzPKzoAooxX6DUxJ2/b633d1609992f6d5e4b1ba340ecf1be2/TATA_IPL_2027_Auction_List_16th_December.pdf). Custom auctions follow the published set order. Quick solo starts with eight players. The simulator uses configurable purses and simulated prices; it does not replay actual winning bids.
+Matchday and Radio are synthetic Kokoro voices. The game loads short groups of names on demand, uses browser speech as a fallback and keeps the auction captions visible. The eight longer introductions take priority over short calls. To regenerate both full voice sets, install the dependencies listed in the commentary tools and run `python /path/to/ipl-auction/tools/generate-names.py` from the directory containing the Kokoro v1.0 ONNX model and voices file. The generator updates the group catalog automatically. This checkout uses device speech for Matchday player IDs 120–159. Radio includes the entire roster. Running the generator fills both sets.
 
-Quick-lot introductions and standard calls use bundled Kokoro recordings. Dynamic phrases can use the browser's voice. See [photo and audio credits](credits.html) for attribution. When updating the embedded list, `python tools/extract-2027-roster.py source.pdf roster.json` extracts the public auction fields with PyMuPDF; verify every row and update the generated data block and smoke-test totals.
+For human commentary, the host can open the sound menu during a live auction and select **Start live commentary**. Grant microphone permission only when you want everyone in the room to hear you, including watchers and new arrivals. Headphones help prevent echo. **Stop mic**, pause, ending the auction or leaving the page stops the broadcast. Guests can mute the host. The game does not record or upload microphone audio to a server. This feature requires a secure context, microphone permission and working peer connections.
 
-### Fantasy Draft and voices
+## Cloudflare Pages
 
-The separate Fantasy Draft adds all 184 names on the IPL’s 18 November retention announcement to the 295-player official shortlist. The main auction remains unchanged. Fantasy players have a game-only ₹2 Cr reserve, not a published IPL price. The player browser can filter by list.
+Run `python3 tools/package-pages.py ../iplauction18.zip` to package only the static site. The ZIP has index.html at its root for Cloudflare Pages Direct Upload. Use the project name `iplauction18` and verify the assigned address after deployment. No credentials belong in this repository.
 
-Free **Matchday** and **Radio** voice styles use bundled Kokoro commentary. Preview either in **Commentary voices**. Live bid amounts, leading teams, and sale prices use the same selected voice, with no network TTS service. Unrecorded player introductions may use your device’s voice. Captions stay available.
-
-Regenerate the two live-bid sound banks with `python tools/generate-bid-bank.py path/to/voice/bids` from the Kokoro model directory. A bid assembles its exact rupee amount and franchise from the locally shipped clips.
+Additional checks include `node tests/mic.cjs` for microphone lifecycle using fake tracks, `node tests/names.cjs` for voice cue bounds using ffprobe and `node tests/sharing.cjs` for the PNG, text and native sharing payload in Playwright.
