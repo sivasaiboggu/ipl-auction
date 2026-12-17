@@ -77,4 +77,6 @@ Quick-lot introductions and standard calls use bundled Kokoro recordings. Dynami
 
 The separate Fantasy Draft adds all 184 names on the IPL’s 18 November retention announcement to the 295-player official shortlist. The main auction remains unchanged. Fantasy players have a game-only ₹2 Cr reserve, not a published IPL price. The player browser can filter by list.
 
-Free **Matchday** and **Radio** voice styles use bundled Kokoro commentary. Preview either in **Commentary voices**. Live amounts and unrecorded names may use your device’s voice; captions stay available.
+Free **Matchday** and **Radio** voice styles use bundled Kokoro commentary. Preview either in **Commentary voices**. Live bid amounts, leading teams, and sale prices use the same selected voice, with no network TTS service. Unrecorded player introductions may use your device’s voice. Captions stay available.
+
+Regenerate the two live-bid sound banks with `python tools/generate-bid-bank.py path/to/voice/bids` from the Kokoro model directory. A bid assembles its exact rupee amount and franchise from the locally shipped clips.

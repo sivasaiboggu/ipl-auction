@@ -13,7 +13,7 @@ const origin=process.env.AUCTION_URL || 'http://127.0.0.1:8879';
   await quick.addInitScript(()=>{
    window.heardClips=[];
    const start=AudioBufferSourceNode.prototype.start;
-   AudioBufferSourceNode.prototype.start=function(...args){window.heardClips.push(this.buffer?.duration||0);return start.apply(this,args);};
+   AudioBufferSourceNode.prototype.start=function(...args){window.heardClips.push({duration:this.buffer?.duration||0,offset:args[1],len:args[2]});return start.apply(this,args);};
   });
   await quick.goto(origin);
   await quick.getByRole('button',{name:'Browse 479 players'}).click();
@@ -25,10 +25,14 @@ const origin=process.env.AUCTION_URL || 'http://127.0.0.1:8879';
   await quick.getByRole('button',{name:'Close player pool'}).click();
   await quick.getByRole('button',{name:'Commentary voices'}).click();
   await quick.getByLabel('Voice style').selectOption('radio');
-  const clip=quick.waitForResponse(r=>r.url().endsWith('/voice/radio/welcome.mp3')&&r.ok());
-  await quick.getByRole('button',{name:'Play sample'}).click();
+  const clip=quick.waitForResponse(r=>r.url().endsWith('/voice/bids/radio.mp3')&&r.ok());
+  await quick.getByRole('button',{name:'Play sample bid'}).click();
   await clip;
-  await quick.waitForFunction(()=>window.heardClips.some(duration=>duration>1.8));
+  await quick.waitForFunction(()=>window.heardClips.filter(c=>c.duration>20&&c.len).length>=4);
+  const samples=await quick.evaluate(()=>window.heardClips.filter(c=>c.duration>20&&c.len));
+  const positions=await (await quick.request.get(origin+'/voice/bids/radio.json')).json();
+  assert.deepEqual(samples.slice(0,4).map(c=>c.offset),['2C','and','25L','CSK'].map(k=>positions[k][0]));
+
   await quick.getByRole('button',{name:'Close',exact:true}).click();
 
   await quick.getByRole('button',{name:'Choose team and rules',exact:true}).click();
@@ -39,6 +43,8 @@ const origin=process.env.AUCTION_URL || 'http://127.0.0.1:8879';
   assert.equal(await quick.locator('#pn').textContent(),'Mayank Agarwal');
   assert.match(await quick.locator('#mp').textContent(),/CSK.*₹25.00 Cr/);
   assert.equal(await quick.locator('#go').count(),0,'Quick solo skips setup and enters the playable auction');
+  await quick.waitForFunction(()=>document.querySelector('#hb')?.textContent!=='—');
+  await quick.waitForFunction(()=>window.heardClips.filter(c=>c.duration>20&&c.len).length>4);
   await quick.close();
 
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});

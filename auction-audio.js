@@ -16,6 +16,7 @@
    if(!['matchday','radio'].includes(next)||next===profile)return;
    stopSpeech();profile=next;
    try{window.localStorage.setItem('ipl_voice_profile',profile);}catch{}
+   if(ctx?.state==='running'&&typeof fetch==='function')loadBank(profile).catch(()=>{});
   }
   const buffers=new Map();
   function loadClip(id){
@@ -26,11 +27,67 @@
    }).then(b=>ctx.decodeAudioData(b)).catch(err=>{buffers.delete(key);throw err;}));
    return buffers.get(key);
   }
+  // Player text stays live. The selected voice calls the settled bid price itself.
+  const bankCache=new Map();
+  const teams=new Set(['CSK','MI','RCB','KKR','SRH','DC','PBKS','RR','GT','LSG']);
+  function integerTokens(n){
+   const ones=n%10,tens=n-ones;
+   if(n<=0)return [];
+   if(n>=100)return ['hundred',...(n===100?[]:['and',...integerTokens(n-100)])];
+   if(n<20||ones===0)return [String(n)];
+   return [String(tens),String(ones)];
+  }
+  function priceTokens(value){
+   const lakhs=Math.round(value*100);
+   if(!Number.isFinite(lakhs)||lakhs<1||lakhs>12000)return [];
+   const cr=Math.floor(lakhs/100),lakh=lakhs%100;
+   const crore=cr?(cr<=20?[cr+'C']:[...integerTokens(cr),'crore']):[];
+   const rem=lakh?(lakh%5===0?[lakh+'L']:[...integerTokens(lakh),'lakh']):[];
+   return [...crore,...(cr&&lakh?['and']:[]),...rem];
+  }
+  function loadBank(style){
+   if(bankCache.has(style))return bankCache.get(style);
+   const base='voice/bids/'+style;
+   const get=async(url,kind)=>{const response=await fetch(url);if(!response.ok)throw new Error('Bid voice unavailable');return response[kind]();};
+   const loading=Promise.all([get(base+'.mp3','arrayBuffer').then(b=>ctx.decodeAudioData(b)),get(base+'.json','json')]).catch(e=>{bankCache.delete(style);throw e;});
+   bankCache.set(style,loading);return loading;
+  }
+  function dispatchBid(line){
+   if(ctx?.state!=='running'||typeof fetch!=='function'){advance();return;}
+   const tokens=[...(line.kind==='outcome'?['sold']:[]),...priceTokens(line.amount),line.team];
+   const playing={nodes:[],stop(){for(const n of this.nodes)try{n.stop();}catch{}}};
+   active=playing;activeLine=line;
+   const finish=()=>{if(active!==playing)return;clearTimeout(timeout);active=activeLine=null;duck(false);advance();};
+   timeout=setTimeout(finish,line.kind==='outcome'?1200:600);
+   loadBank(profile).then(([buffer,manifest])=>{
+    if(active!==playing)return;
+    if(line.kind==='bid'&&Date.now()-line.at>1900){finish();return;}
+    const slices=tokens.map(tok=>manifest[tok]);
+    if(slices.some(seg=>!Array.isArray(seg)||seg[1]<=0||seg[0]+seg[1]>buffer.duration+.012)){finish();return;}
+    let t=ctx.currentTime+.012;
+    clearTimeout(timeout);
+    try {
+     for(let i=0;i<slices.length;i++){
+      const [offset,duration]=slices[i], node=ctx.createBufferSource();
+      node.buffer=buffer;node.connect(ctx.destination);playing.nodes.push(node);
+      node.onended=()=>{node.disconnect();if(i===slices.length-1)finish();};
+      node.start(t,offset,duration);t+=duration+(tokens[i]==='sold'?.16:i===slices.length-2?.075:.024);
+     }
+     duck(true);
+    } catch {playing.stop();finish();}
+   }).catch(finish);
+  }
+  function bid(team,amount,sold=false){
+   if(!teams.has(team)||!priceTokens(amount).length||!unlocked)return false;
+   const line={kind:sold?'outcome':'bid',team,amount,at:Date.now()};
+   return enqueue(line);
+  }
   function advance(){
    const next=pending;pending=null;
    if(next&&(ranks[next.kind]>=2||Date.now()-next.at<(next.kind==='count'?950:2000)))dispatch(next);
   }
   function dispatch(line){
+   if(line.team){dispatchBid(line);return;}
    const native=()=>synth&&Utterance&&!voiceFailed;
    if(!clips.has(line.clip)||ctx?.state!=='running'||typeof fetch!=='function'){
     if(native())speak(line);else advance();return;
@@ -92,9 +149,13 @@
    const text=typeof value==='string'?value.trim().slice(0,230):'';
    if(!text||!unlocked||(!clips.has(clip)&&(!synth||!Utterance||voiceFailed)))return false;
    if(!Object.prototype.hasOwnProperty.call(ranks,kind))kind='bid';
-   const line={text,kind,clip,after,at:Date.now()};
+   return enqueue({text,kind,clip,after,at:Date.now()});
+  }
+  function enqueue(line){
+   const {kind}=line;
+   if(kind==='bid'&&pending?.kind==='count')pending=null;
    if(active){
-    if(kind==='outcome'||(kind==='intro'&&ranks[activeLine.kind]<2))stopSpeech();
+    if(kind==='outcome'||(kind==='intro'&&ranks[activeLine.kind]<2)||(kind==='bid'&&activeLine.kind==='count'))stopSpeech();
     else{if(!pending||ranks[kind]>=ranks[pending.kind])pending=line;return true;}
    }
    dispatch(line);return true;
@@ -103,7 +164,7 @@
    unlocked=true;voiceFailed=false;let ready=Promise.resolve();
    if(Audio)try{
     if(!ctx){ctx=new Audio();bus=ctx.createGain();bus.gain.value=.68;bus.connect(ctx.destination);}
-    const warm=()=>{if(typeof fetch==='function')for(const id of ['welcome','going-once','going-twice','sold','pause','resume'])loadClip(id).catch(()=>{});};
+    const warm=()=>{if(typeof fetch==='function'){loadBank(profile).catch(()=>{});for(const id of ['welcome','going-once','going-twice','sold','pause','resume'])loadClip(id).catch(()=>{});}};
     if(ctx.state!=='running')ready=ctx.resume().then(warm).catch(()=>{});
     else warm();
    }catch{}
@@ -158,6 +219,6 @@
    if(effectsMuted)nodes.forEach(source=>{try{source.stop();}catch{}});
   }
   publish();
-  return {unlock,say,cue,stopSpeech,setEffectsMuted,getProfile,setProfile};
+  return {unlock,say,cue,stopSpeech,setEffectsMuted,getProfile,setProfile,bid};
  };
 })();

@@ -1120,13 +1120,13 @@ function openCommentary(trigger){
  const dlg=el('dialog','player-pool voice-dialog');dlg.setAttribute('aria-labelledby','commentary-title');
  dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">AUCTION AUDIO</div><h2 id="commentary-title">Commentary</h2></div><form method="dialog"><button class="btn ghost">Close</button></form></div>
  <div class="pool-search"><label for="commentary-style">Voice style</label><select class="inp" id="commentary-style"><option value="matchday">Matchday · clear and measured</option><option value="radio">Radio · warm and lively</option></select></div>
- <div class="row"><button class="btn ghost" type="button" id="commentary-preview">Play sample</button><button class="btn ghost" type="button" id="commentary-toggle"></button></div><p>Free, original synthetic voices. Live names and prices may use your device’s voice. Captions stay on.</p>`;
+ <div class="row"><button class="btn ghost" type="button" id="commentary-preview">Play sample bid</button><button class="btn ghost" type="button" id="commentary-toggle"></button></div><p>Free, original synthetic voices. Live bids use the voice you choose. Names without a recording may use your device’s voice. Captions stay on.</p>`;
  document.body.append(dlg);
  const style=$('#commentary-style',dlg),preview=$('#commentary-preview',dlg),toggle=$('#commentary-toggle',dlg);
  style.value=auctionAudio?.getProfile()||'matchday';
  function paint(){toggle.textContent=voiceOn?'Mute commentary':'Unmute commentary';const b=$('#vc');if(b)b.textContent=voiceOn?'Commentary':'Commentary off';}
  style.onchange=()=>auctionAudio?.setProfile(style.value);
- preview.onclick=()=>{const selected=style.value;void auctionAudio?.unlock()?.then(()=>{if(dlg.open&&auctionAudio.getProfile()===selected)auctionAudio.say('Welcome to the auction. Paddles ready.',{kind:'outcome',clip:'welcome'});});};
+ preview.onclick=()=>{const selected=style.value;void auctionAudio?.unlock()?.then(()=>{if(dlg.open&&auctionAudio.getProfile()===selected){auctionAudio.stopSpeech();auctionAudio.bid('CSK',2.25);}});};
  toggle.onclick=()=>{voiceOn=!voiceOn;if(!voiceOn)auctionAudio?.stopSpeech();else unlockVoice();paint();};
  dlg.addEventListener('close',()=>{dlg.remove();trigger?.focus();},{once:true});paint();dlg.showModal();style.focus();
 }
@@ -1273,9 +1273,9 @@ function handleEv(){
  const e=G.ev;if(!e||e.id===lastEv)return;if(e.kind==='lot')lastTickSec=-1;const first=lastEv===-1;lastEv=e.id;if(first&&e.kind!=='lot'&&e.kind!=='bid')return;
  if(e.kind==='lot'){SND.lot();drawCard(G.lot);if(G.lot&&now()-e.at<2500)intro(G.lot);cardTarget+=Math.PI*2;comm(lineLot(G.lot),true,null,'intro',QUICK_NAMES.includes(G.lot.name)?G.lot.name.toLowerCase().replace(/ /g,'-'):null);}
  else if(e.kind==='pause'){comm(e.on?'We will take a short break.':'And we are back. Paddles up!',true,null,'intro',e.on?'pause':'resume');}
- else if(e.kind==='bid'){SND.bid();const pd=paddles[e.team];if(pd)pd.userData.base=.9;const am=$('#am');if(am){am.classList.remove('pop');void am.offsetWidth;am.classList.add('pop');}const bidCard=$('#cur');if(bidCard){bidCard.classList.remove('bid-hit');void bidCard.offsetWidth;bidCard.classList.add('bid-hit');}feed(`<span class="chip" style="background:${TM[e.team].col};color:${TM[e.team].fg}">${e.team}</span>${fmt(e.amt)}`);const L=lineBid(e);comm(L.t,false,L.say);}
+ else if(e.kind==='bid'){SND.bid();const pd=paddles[e.team];if(pd)pd.userData.base=.9;const am=$('#am');if(am){am.classList.remove('pop');void am.offsetWidth;am.classList.add('pop');}const bidCard=$('#cur');if(bidCard){bidCard.classList.remove('bid-hit');void bidCard.offsetWidth;bidCard.classList.add('bid-hit');}feed(`<span class="chip" style="background:${TM[e.team].col};color:${TM[e.team].fg}">${e.team}</span>${fmt(e.amt)}`);const L=lineBid(e);comm(L.t,false);if(voiceOn)auctionAudio?.bid(e.team,e.amt);}
  else if(e.kind==='sold'){SND.gavel();gavelT=1;shake=.35;burst(TM[e.team].col);const p=POOL[e.p];drawCard(p,e.amt);const me=myTeam();
-  const saleLine=lineSold(e);comm(saleLine,true,null,'outcome','sold',saleLine.replace(/^Sold!\s*/,''));soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
+  const saleLine=lineSold(e);comm(saleLine,false);if(voiceOn)auctionAudio?.bid(e.team,e.amt,true);soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
  else if(e.kind==='unsold'){SND.unsold();toast('UNSOLD','#ff6b6b',POOL[e.p].name);comm(pick([`No paddles go up. ${POOL[e.p].name} goes unsold.`,`Silence in the hall. ${POOL[e.p].name} is unsold at ${words(POOL[e.p].base)}.`]),true,null,'outcome');flash('#ff2d2d');}
 }
 /* ---------- COMMENTARY ---------- */
@@ -1288,14 +1288,11 @@ function comm(t,spk,say2,kind='intro',clip=null,after=''){const c=$('#cm');if(c)
 function lineLot(p){if(p.retained)return `Next up. ${p.name}, from the ${TM[p.franchise].n} retention list. Fantasy opening price: two crore rupees.`;const r=ROLEN[p.role].toLowerCase(),o=p.os?`overseas ${r} from ${CTY[p.cty]||p.cty}`:`Indian ${r}`;
  const open=pick(['Next up.','Here comes our next player.','Lot number '+(G.lotIdx+1)+'.']);
  return `${open} ${p.name}, ${o}. Opening price: ${words(p.base)} rupees.`;}
-function lineBid(e){const p=G.lot;if(!p)return{t:''};const T=TM[e.team].n,a=words(e.amt),x=e.amt/p.base;
- let t;if(e.nb===1)t=pick([`${T} open the bidding at ${a}.`,`First paddle up, ${T}, at ${a}.`]);
- else if(x>=3&&Math.random()<.5)t=`${a}! That's ${x>=4?'four':'three'} times the base price for ${p.name}.`;
- else if(e.amt>=10&&Math.random()<.5)t=`Into double figures. ${a} with ${T}.`;
- else if(e.nb>=5&&G.war.length===2&&Math.random()<.6)t=pick([`It's a straight fight between ${TM[G.war[0]].c} and ${TM[G.war[1]].c}!`,`${TM[G.war[0]].c} and ${TM[G.war[1]].c} won't let go of this one.`]);
- else if(e.prev&&Math.random()<.4)t=`${T} take it from ${TM[e.prev].c}. ${a}.`;
- else t=pick([`${a}, ${T}.`,`${T} come in, ${a}.`,`Paddle up from ${T}, ${a}.`,`${a} now, with ${T}.`]);
- return{t,say:e.nb===1?t:(Math.random()<.35?t:a)};}
+function lineBid(e){
+ const team=TM[e.team].n,amount=fmt(e.amt);
+ if(e.nb===1)return {t:`${team} open at ${amount}.`};
+ return {t:`${amount} with ${team}.`};
+}
 function lineSold(e){const p=POOL[e.p],T=TM[e.team].n;let t=`Sold! ${p.name} goes to ${T} for ${words(e.amt)}.`;
  if(e.rec&&G.sold.length>1)t+=' Biggest buy of the day!';else if(e.amt<=e.base*1.05)t+=pick([' What a steal!',' Bargain at the base price.']);else if(e.nb>=8)t+=' After a proper bidding war.';
  if(e.team===myTeam())t+=' Great buy for you!';return t;}
