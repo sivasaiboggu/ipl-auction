@@ -24,58 +24,327 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t.c,t]));
 function teamMark(t){
  return `<span class="team-mark"><span aria-hidden="true">${t.c}</span><img alt="" decoding="async" src="img/teams/${t.c.toLowerCase()}.png"></span>`;
 }
-const SETS=['Marquee','Batters','All-rounders','Wicketkeepers','Fast bowlers','Spinners'];
-const RAW=`0|Cameron Green|AR|AUS|1|2|9
-0|Liam Livingstone|AR|ENG|1|2|8
-0|Venkatesh Iyer|AR|IND|0|2|8
-0|Ravi Bishnoi|Spin|IND|0|2|8
-0|Matheesha Pathirana|Pace|SL|1|2|8
-0|Josh Inglis|WK|AUS|1|2|8
-1|David Miller|Bat|SA|1|1.5|8
-1|Prithvi Shaw|Bat|IND|0|0.75|6
-1|Sarfaraz Khan|Bat|IND|0|0.75|7
-1|Devon Conway|Bat|NZ|1|2|8
-1|Rachin Ravindra|Bat|NZ|1|2|8
-1|Jake Fraser-McGurk|Bat|AUS|1|2|7
-1|Faf du Plessis|Bat|SA|1|2|7
-1|Aman Rao|Bat|IND|0|0.3|5
-2|Wanindu Hasaranga|AR|SL|1|2|8
-2|Glenn Maxwell|AR|AUS|1|2|7
-2|Deepak Hooda|AR|IND|0|0.75|6
-2|Shahbaz Ahmed|AR|IND|0|0.75|6
-2|Azmatullah Omarzai|AR|AFG|1|1.5|7
-2|Michael Bracewell|AR|NZ|1|1.5|7
-2|Prashant Veer|AR|IND|0|0.3|5
-3|Quinton de Kock|WK|SA|1|1|8
-3|Jonny Bairstow|WK|ENG|1|1|7
-3|KS Bharat|WK|IND|0|0.75|5
-3|Jamie Smith|WK|ENG|1|2|7
-3|Kartik Sharma|WK|IND|0|0.3|5
-4|Anrich Nortje|Pace|SA|1|2|8
-4|Mustafizur Rahman|Pace|BAN|1|2|7
-4|Akash Deep|Pace|IND|0|1|7
-4|Umesh Yadav|Pace|IND|0|1|6
-4|Gerald Coetzee|Pace|SA|1|1.5|7
-4|Spencer Johnson|Pace|AUS|1|1.5|7
-4|Jacob Duffy|Pace|NZ|1|2|7
-4|Kartik Tyagi|Pace|IND|0|0.3|5
-5|Rahul Chahar|Spin|IND|0|1|7
-5|Adil Rashid|Spin|ENG|1|2|8
-5|Maheesh Theekshana|Spin|SL|1|2|7
-5|Mujeeb Ur Rahman|Spin|AFG|1|2|7
-5|Akeal Hosein|Spin|WI|1|2|7
-5|Karn Sharma|Spin|IND|0|0.5|5`;
-const POOL=RAW.split('\n').map((l,i)=>{const p=l.split('|');return{id:i,set:+p[0],name:p[1],role:p[2],cty:p[3],os:p[4]==='1',base:+p[5],rt:+p[6]};});
+// IPL's updated 16 December 2026 shortlist, ordered by published set number.
+const ROSTER_SOURCE='https://www.iplt20.com/cms/files/jot2qw8s50z1/1C2rzkzPKzoAooxX6DUxJ2/b633d1609992f6d5e4b1ba340ecf1be2/TATA_IPL_2027_Auction_List_16th_December.pdf';
+const ROSTER=[
+[283,1,"BA1","Mayank Agarwal","India","Bat",75,"Capped",131],
+[294,1,"BA1","Devon Conway","New Zealand","Bat",200,"Capped",29],
+[4,1,"BA1","Karun Nair","India","Bat",75,"Capped",86],
+[6,1,"BA1","Shimron Hetmyer","West Indies","Bat",200,"Capped",94],
+[7,1,"BA1","Sineth Jayawardena","Sri Lanka","Bat",75,"Capped",0],
+[8,2,"AL1","Ben Stokes","England","AR",200,"Capped",45],
+[9,2,"AL1","Deepak Hooda","India","AR",75,"Capped",125],
+[10,2,"AL1","Dian Forrester","South Africa","AR",75,"Capped",0],
+[11,2,"AL1","Duan Jansen","South Africa","AR",100,"Capped",1],
+[12,2,"AL1","Nathan Smith","New Zealand","AR",100,"Capped",0],
+[13,2,"AL1","Rachin Ravindra","New Zealand","AR",200,"Capped",18],
+[14,2,"AL1","Shamar Springer","West Indies","AR",75,"Capped",0],
+[297,3,"WK1","Rahmanullah Gurbaz","Afghanistan","WK",200,"Capped",19],
+[16,3,"WK1","Connor Esterhuizen","South Africa","WK",75,"Capped",0],
+[18,3,"WK1","Rahul Tripathi","India","WK",75,"Capped",102],
+[19,3,"WK1","Shai Hope","West Indies","WK",200,"Capped",9],
+[298,3,"WK1","Sam Harper","Australia","WK",75,"Capped",0],
+[20,4,"FA1","Akash Deep","India","Pace",100,"Capped",14],
+[21,4,"FA1","Anrich Nortje","South Africa","Pace",200,"Capped",49],
+[22,4,"FA1","Avesh Khan","India","Pace",200,"Capped",83],
+[23,4,"FA1","Deepak Chahar","India","Pace",200,"Capped",103],
+[24,4,"FA1","Jaydev Unadkat","India","Pace",100,"Capped",116],
+[25,4,"FA1","Matheesha Pathirana","Sri Lanka","Pace",200,"Capped",33],
+[26,4,"FA1","Trent Boult","New Zealand","Pace",200,"Capped",125],
+[27,4,"FA1","Tushar Deshpande","India","Pace",100,"Capped",53],
+[28,5,"SP1","Allah Mohammad Ghazanfar","Afghanistan","Spin",150,"Capped",11],
+[29,5,"SP1","Arab Gul","Afghanistan","Spin",75,"Capped",0],
+[30,5,"SP1","Maheesh Theekshana","Sri Lanka","Spin",100,"Capped",38],
+[31,5,"SP1","Mujeeb Ur Rahman","Afghanistan","Spin",200,"Capped",20],
+[32,6,"UBA1","Himmat Singh","India","Bat",30,"Uncapped",9],
+[33,6,"UBA1","Mahipal Lomror","India","Bat",40,"Uncapped",40],
+[34,6,"UBA1","Nitish Rana","India","Bat",50,"Uncapped",129],
+[35,6,"UBA1","Pukhraj Mann","India","Bat",30,"Uncapped",0],
+[36,6,"UBA1","Sahil Parakh","India","Bat",30,"Uncapped",4],
+[37,6,"UBA1","Shahrukh Khan","India","Bat",30,"Uncapped",65],
+[38,6,"UBA1","Uday Saharan","India","Bat",30,"Uncapped",0],
+[39,6,"UBA1","Yash Dhull","India","Bat",30,"Uncapped",4],
+[40,7,"UAL1","Khilan Patel","India","AR",30,"Uncapped",0],
+[41,7,"UAL1","Krish Bhagat","India","AR",30,"Uncapped",3],
+[42,7,"UAL1","M Hemanth Reddy","India","AR",30,"Uncapped",0],
+[43,7,"UAL1","Manvanth Kumar","India","AR",30,"Uncapped",0],
+[44,7,"UAL1","Nehal Wadhera","India","AR",30,"Uncapped",44],
+[45,7,"UAL1","Prashant Veer","India","AR",30,"Uncapped",6],
+[46,7,"UAL1","Sukhdeep Singh Bajwa","India","AR",30,"Uncapped",0],
+[47,7,"UAL1","Vikalp Tiwari","India","AR",30,"Uncapped",0],
+[48,8,"UWK1","Abishek Porel","India","WK",40,"Uncapped",35],
+[49,8,"UWK1","Bipin Saurabh","India","WK",30,"Uncapped",0],
+[50,8,"UWK1","Mohammed Azharuddeen","India","WK",30,"Uncapped",0],
+[51,8,"UWK1","Ravi Singh","India","WK",30,"Uncapped",1],
+[52,8,"UWK1","SDNV Prasad","India","WK",30,"Uncapped",0],
+[53,8,"UWK1","Siddharth Joon","India","WK",30,"Uncapped",0],
+[54,8,"UWK1","Tejasvi Dahiya","India","WK",30,"Uncapped",2],
+[55,8,"UWK1","Yash Dalal","India","WK",30,"Uncapped",0],
+[56,9,"UFA1","Abhilash Shetty","India","Pace",30,"Uncapped",0],
+[57,9,"UFA1","Mohammed Izhar","India","Pace",30,"Uncapped",0],
+[58,9,"UFA1","Money Grewal","India","Pace",30,"Uncapped",0],
+[59,9,"UFA1","Naman Tiwari","India","Pace",30,"Uncapped",0],
+[60,9,"UFA1","Onkar Tarmale","India","Pace",30,"Uncapped",0],
+[61,9,"UFA1","Pratyush Kumar","India","Pace",30,"Uncapped",0],
+[62,9,"UFA1","Raj Limbani","India","Pace",30,"Uncapped",0],
+[63,9,"UFA1","Satyanarayana Raju","India","Pace",30,"Uncapped",2],
+[64,10,"USP1","Badal Rawat","India","Spin",30,"Uncapped",0],
+[65,10,"USP1","Bailapudi Yeswanth","India","Spin",30,"Uncapped",0],
+[66,10,"USP1","Gurdeep Singh Sodhi","India","Spin",30,"Uncapped",0],
+[67,10,"USP1","Kartik Chadha","India","Spin",30,"Uncapped",0],
+[68,10,"USP1","Kumar Kartikeya","India","Spin",30,"Uncapped",16],
+[69,10,"USP1","Mayank Markande","India","Spin",30,"Uncapped",40],
+[70,10,"USP1","Satvik Deswal","India","Spin",30,"Uncapped",0],
+[71,10,"USP1","Shivam Shukla","India","Spin",30,"Uncapped",0],
+[72,11,"AL2","Dan Lawrence","England","AR",200,"Capped",0],
+[73,11,"AL2","James Coles","England","AR",75,"Capped",0],
+[74,11,"AL2","Keemo Paul","West Indies","AR",150,"Capped",8],
+[76,11,"AL2","Nikhil Chaudhary","Australia","AR",100,"Capped",0],
+[77,11,"AL2","Tom Curran","England","AR",200,"Capped",13],
+[78,11,"AL2","Wiaan Mulder","South Africa","AR",200,"Capped",1],
+[80,12,"FA2","Kuldeep Sen","India","Pace",75,"Capped",12],
+[81,12,"FA2","Mahli Beardman","Australia","Pace",200,"Capped",0],
+[83,12,"FA2","Shamar Joseph","West Indies","Pace",75,"Capped",1],
+[84,12,"FA2","Shivam Mavi","India","Pace",75,"Capped",32],
+[85,12,"FA2","Sonny Baker","England","Pace",200,"Capped",0],
+[86,12,"FA2","Spencer Johnson","Australia","Pace",200,"Capped",12],
+[87,12,"FA2","Umran Malik","India","Pace",75,"Capped",26],
+[88,13,"UBA2","Aaryavir Sehwag","India","Bat",30,"Uncapped",0],
+[89,13,"UBA2","Abhinav Manohar","India","Bat",30,"Uncapped",27],
+[90,13,"UBA2","Ashwin Hebbar","India","Bat",30,"Uncapped",0],
+[91,13,"UBA2","Atharva Taide","India","Bat",30,"Uncapped",10],
+[92,13,"UBA2","Balasubramaniam Sachin","India","Bat",30,"Uncapped",0],
+[93,13,"UBA2","Kodimela Himateja","India","Bat",30,"Uncapped",0],
+[94,13,"UBA2","Shikhar Mohan","India","Bat",30,"Uncapped",0],
+[95,13,"UBA2","Vihaan Malhotra","India","Bat",30,"Uncapped",0],
+[96,14,"UAL2","Emanjot Singh Chahal","India","AR",30,"Uncapped",0],
+[97,14,"UAL2","Karan Lal","India","AR",30,"Uncapped",0],
+[98,14,"UAL2","Mangesh Yadav","India","AR",30,"Uncapped",0],
+[99,14,"UAL2","Md Kounain Quraishi","India","AR",30,"Uncapped",0],
+[100,14,"UAL2","Nachiket Bhute","India","AR",30,"Uncapped",0],
+[101,14,"UAL2","Samant Jakhar","India","AR",30,"Uncapped",0],
+[102,14,"UAL2","Sanvir Singh","India","AR",30,"Uncapped",6],
+[103,14,"UAL2","Yudhvir Singh","India","AR",30,"Uncapped",9],
+[104,15,"UWK2","Andries Gous","USA","WK",50,"Associate",0],
+[105,15,"UWK2","Aryan Juyal","India","WK",30,"Uncapped",0],
+[106,15,"UWK2","Harvansh Pangalia","India","WK",30,"Uncapped",0],
+[107,15,"UWK2","Harvik Desai","India","WK",30,"Uncapped",0],
+[108,15,"UWK2","Kunal Chandela","India","WK",30,"Uncapped",0],
+[109,15,"UWK2","Kunal Singh Rathore","India","WK",30,"Uncapped",1],
+[110,15,"UWK2","Robin Minz","India","WK",30,"Uncapped",4],
+[111,15,"UWK2","Ruchit Ahir","India","WK",30,"Uncapped",0],
+[112,16,"UFA2","Chetan Sakariya","India","Pace",30,"Uncapped",20],
+[113,16,"UFA2","Harsh Raj","India","Pace",30,"Uncapped",0],
+[114,16,"UFA2","Ishant Sharma","India","Pace",50,"Uncapped",117],
+[115,16,"UFA2","M Nidheesh","India","Pace",30,"Uncapped",0],
+[116,16,"UFA2","Rishabh Rajput","India","Pace",30,"Uncapped",0],
+[117,16,"UFA2","Safvan Patel","India","Pace",30,"Uncapped",0],
+[118,16,"UFA2","Simarjeet Singh","India","Pace",30,"Uncapped",14],
+[119,16,"UFA2","Vivek Shelar","India","Pace",30,"Uncapped",0],
+[120,17,"USP2","Amit Kumar","India","Spin",30,"Uncapped",0],
+[121,17,"USP2","Jhathavedh Subramanyan","India","Spin",30,"Uncapped",0],
+[122,17,"USP2","Karthik B Nair","India","Spin",30,"Uncapped",0],
+[123,17,"USP2","Mohit Rathee","India","Spin",30,"Uncapped",1],
+[124,17,"USP2","Rahul Bhutra","India","Spin",30,"Uncapped",0],
+[125,17,"USP2","Rohan Bhutra","India","Spin",30,"Uncapped",0],
+[126,17,"USP2","Vignesh Puthur","India","Spin",30,"Uncapped",5],
+[127,17,"USP2","Vishal Nishad","India","Spin",30,"Uncapped",0],
+[128,18,"AL3","Daniel Sams","Australia","AR",150,"Capped",17],
+[130,18,"AL3","Matthew Forde","West Indies","AR",125,"Capped",0],
+[131,18,"AL3","Mohammad Nabi","Afghanistan","AR",100,"Capped",24],
+[132,18,"AL3","Nqobani Mokoena","South Africa","AR",75,"Capped",0],
+[133,18,"AL3","Roston Chase","West Indies","AR",75,"Capped",0],
+[134,19,"FA3","Adam Milne","New Zealand","Pace",200,"Capped",11],
+[135,19,"FA3","Blessing Muzarabani","Zimbabwe","Pace",75,"Capped",2],
+[136,19,"FA3","Dilshan Madushanka","Sri Lanka","Pace",75,"Capped",1],
+[137,19,"FA3","Fazalhaq Farooqi","Afghanistan","Pace",200,"Capped",12],
+[138,19,"FA3","Gerald Coetzee","South Africa","Pace",200,"Capped",14],
+[139,19,"FA3","Ottneil Baartman","South Africa","Pace",100,"Capped",0],
+[140,19,"FA3","Umesh Yadav","India","Pace",100,"Capped",148],
+[141,19,"FA3","Will O'Rourke","New Zealand","Pace",200,"Capped",3],
+[142,20,"UBA3","Ajay Mandal","India","Bat",30,"Uncapped",0],
+[143,20,"UBA3","Aman Mokhade","India","Bat",30,"Uncapped",0],
+[144,20,"UBA3","Ankit Kumar","India","Bat",30,"Uncapped",0],
+[145,20,"UBA3","Anmolpreet Singh","India","Bat",30,"Uncapped",9],
+[146,20,"UBA3","Jay Jain","India","Bat",30,"Uncapped",0],
+[147,20,"UBA3","Manan Vohra","India","Bat",30,"Uncapped",56],
+[148,20,"UBA3","Paul Walter","England","Bat",50,"Uncapped",0],
+[149,20,"UBA3","Rahul Kumar","India","Bat",30,"Uncapped",0],
+[150,21,"UAL3","Arjun Rajput","India","AR",30,"Uncapped",0],
+[151,21,"UAL3","Ayush Vartak","India","AR",30,"Uncapped",0],
+[152,21,"UAL3","Deepesh Devendran","India","AR",30,"Uncapped",0],
+[153,21,"UAL3","Kartik Yadav","India","AR",30,"Uncapped",0],
+[154,21,"UAL3","Mohit Ulva","India","AR",30,"Uncapped",0],
+[155,21,"UAL3","R S Ambrish","India","AR",30,"Uncapped",0],
+[156,21,"UAL3","Tripuresh Singh","India","AR",30,"Uncapped",0],
+[157,21,"UAL3","Varun Bisht","India","AR",30,"Uncapped",0],
+[158,22,"UWK3","Abhishek Pathak","India","WK",30,"Uncapped",0],
+[159,22,"UWK3","Aditya Raval","India","WK",30,"Uncapped",0],
+[160,22,"UWK3","Ashish Siwach","India","WK",30,"Uncapped",0],
+[161,22,"UWK3","Athish SR","India","WK",30,"Uncapped",0],
+[162,22,"UWK3","Dinesh Bana","India","WK",30,"Uncapped",0],
+[163,22,"UWK3","Hardik Tamore","India","WK",30,"Uncapped",0],
+[164,22,"UWK3","Rituraj Sharma","India","WK",30,"Uncapped",0],
+[165,22,"UWK3","Tushar Raheja","India","WK",30,"Uncapped",0],
+[166,23,"UFA3","Jakeem Pollard","West Indies","Pace",40,"Uncapped",0],
+[167,23,"UFA3","KM Asif","India","Pace",30,"Uncapped",7],
+[168,23,"UFA3","Kuldip Yadav","India","Pace",30,"Uncapped",3],
+[169,23,"UFA3","Navpreet Singh","India","Pace",30,"Uncapped",0],
+[170,23,"UFA3","Pranav Ragavendra","India","Pace",30,"Uncapped",0],
+[171,23,"UFA3","Sahil Bhaskar","India","Pace",30,"Uncapped",0],
+[172,23,"UFA3","Sayan Ghosh","India","Pace",30,"Uncapped",0],
+[173,23,"UFA3","Tom Balkin","Australia","Pace",30,"Uncapped",0],
+[174,24,"USP3","Aniket Rahal","India","Spin",30,"Uncapped",0],
+[175,24,"USP3","Jassinder Singh","India","Spin",30,"Uncapped",0],
+[176,24,"USP3","Jikku Bright","India","Spin",30,"Uncapped",0],
+[177,24,"USP3","Jishan Adil","India","Spin",30,"Uncapped",0],
+[178,24,"USP3","Khairullah Nikmal","Afghanistan","Spin",30,"Uncapped",0],
+[179,24,"USP3","Mayur Patel","India","Spin",30,"Uncapped",0],
+[180,24,"USP3","Ramesh Kumar","India","Spin",30,"Uncapped",0],
+[181,24,"USP3","Tejpreet Singh","India","Spin",30,"Uncapped",0],
+[182,25,"AL4","Chris Green","Australia","AR",75,"Capped",1],
+[183,25,"AL4","Dunith Wellalage","Sri Lanka","AR",100,"Capped",0],
+[184,25,"AL4","Eathan Bosch","South Africa","AR",75,"Capped",0],
+[185,25,"AL4","Jason Smith","South Africa","AR",75,"Capped",0],
+[186,25,"AL4","Zak Foulkes","New Zealand","AR",100,"Capped",0],
+[285,25,"AL4","George Linde","South Africa","AR",125,"Capped",3],
+[15,25,"AL4","Wanindu Hasaranga","Sri Lanka","AR",200,"Capped",37],
+[187,26,"FA4","Billy Stanlake","Australia","Pace",125,"Capped",6],
+[188,26,"FA4","Dushmantha Chameera","Sri Lanka","Pace",100,"Capped",20],
+[189,26,"FA4","Kwena Maphaka","South Africa","Pace",75,"Capped",4],
+[190,26,"FA4","Lizaad Williams","South Africa","Pace",75,"Capped",2],
+[191,26,"FA4","Matthew Fisher","New Zealand","Pace",100,"Capped",0],
+[192,27,"UBA4","Aarya Desai","India","Bat",30,"Uncapped",0],
+[193,27,"UBA4","Adarsh Singh","India","Bat",30,"Uncapped",0],
+[194,27,"UBA4","Danish Malewar","India","Bat",30,"Uncapped",2],
+[195,27,"UBA4","Parth Choudhary","India","Bat",30,"Uncapped",0],
+[196,27,"UBA4","Rohan Kunnummal","India","Bat",30,"Uncapped",0],
+[197,27,"UBA4","Sachin Yadav","India","Bat",30,"Uncapped",0],
+[198,27,"UBA4","Salman Nizar","India","Bat",30,"Uncapped",0],
+[199,27,"UBA4","Yajas Sharma","India","Bat",30,"Uncapped",0],
+[200,28,"UAL4","Aman Bhadoriya","India","AR",30,"Uncapped",0],
+[201,28,"UAL4","Arjun Azad","India","AR",30,"Uncapped",0],
+[202,28,"UAL4","Aryaman Singh","India","AR",30,"Uncapped",0],
+[203,28,"UAL4","Maxwell Swaminathan","India","AR",30,"Uncapped",0],
+[204,28,"UAL4","Pugazhendi Akash","India","AR",30,"Uncapped",0],
+[205,28,"UAL4","Ritik Tada","India","AR",30,"Uncapped",0],
+[206,28,"UAL4","Sunny Sandhu","India","AR",30,"Uncapped",0],
+[207,28,"UAL4","Yash Kadam","India","AR",30,"Uncapped",0],
+[208,29,"UFA4","Anshuman Hooda","India","Pace",30,"Uncapped",0],
+[209,29,"UFA4","Arbind Rai","India","Pace",30,"Uncapped",0],
+[210,29,"UFA4","Atif Mushtaq","India","Pace",30,"Uncapped",0],
+[211,29,"UFA4","Ishant Bhardwaj","India","Pace",30,"Uncapped",0],
+[212,29,"UFA4","JJ Basson","South Africa","Pace",30,"Uncapped",0],
+[213,29,"UFA4","Rakshan Readdi","India","Pace",30,"Uncapped",0],
+[214,29,"UFA4","Vidwath Kaverappa","India","Pace",30,"Uncapped",1],
+[215,29,"UFA4","Vijay Kumar","India","Pace",30,"Uncapped",0],
+[216,30,"FA5","Blair Tickner","New Zealand","Pace",100,"Capped",0],
+[217,30,"FA5","Jayden Seales","West Indies","Pace",150,"Capped",0],
+[218,30,"FA5","Matthew Potts","England","Pace",75,"Capped",0],
+[219,30,"FA5","Reece Topley","England","Pace",75,"Capped",6],
+[220,30,"FA5","Richard Gleeson","England","Pace",150,"Capped",3],
+[286,30,"FA5","Hasan Mahmud","Bangladesh","Pace",75,"Capped",0],
+[287,30,"FA5","Nahid Rana","Bangladesh","Pace",200,"Capped",0],
+[288,30,"FA5","Taskin Ahmed","Bangladesh","Pace",75,"Capped",0],
+[221,31,"UBA5","Anirudh Singh","India","Bat",30,"Uncapped",0],
+[222,31,"UBA5","Anmol Sharma","India","Bat",30,"Uncapped",0],
+[223,31,"UBA5","Matthew de Villiers","South Africa","Bat",30,"Uncapped",0],
+[224,31,"UBA5","Musaif Ajaz","India","Bat",30,"Uncapped",0],
+[225,31,"UBA5","Rahul Raj Namala","India","Bat",30,"Uncapped",0],
+[226,32,"UAL5","Atharva Ankolekar","India","AR",30,"Uncapped",0],
+[227,32,"UAL5","Daksh Kamra","India","AR",30,"Uncapped",0],
+[228,32,"UAL5","Dev Lakra","India","AR",30,"Uncapped",0],
+[229,32,"UAL5","Eden Apple Tom","India","AR",30,"Uncapped",0],
+[230,32,"UAL5","Jordan Thompson","England","AR",50,"Uncapped",0],
+[231,32,"UAL5","Madhav Singh Pathania","India","AR",30,"Uncapped",0],
+[232,32,"UAL5","Sairaj Patil","India","AR",30,"Uncapped",0],
+[233,32,"UAL5","Swapnil Singh","India","AR",30,"Uncapped",14],
+[234,33,"UFA5","Divansh Rawat","India","Pace",50,"Uncapped",0],
+[235,33,"UFA5","Ganesh Suthar","India","Pace",30,"Uncapped",0],
+[236,33,"UFA5","Jitender Rana","India","Pace",30,"Uncapped",0],
+[237,33,"UFA5","Lalit Yadav","India","Pace",30,"Uncapped",0],
+[238,33,"UFA5","Manit Jasrotia","India","Pace",30,"Uncapped",0],
+[239,33,"UFA5","Parush Mandal","India","Pace",30,"Uncapped",0],
+[240,34,"UBA6","Dheeraj Kumar","India","Bat",30,"Uncapped",0],
+[241,34,"UBA6","S Sooraj Varma","India","Bat",30,"Uncapped",0],
+[242,34,"UBA6","Shubham Khajuria","India","Bat",30,"Uncapped",0],
+[243,34,"UBA6","Sumeir Zaveri","India","Bat",30,"Uncapped",0],
+[244,34,"UBA6","Yash Bhatia","India","Bat",30,"Uncapped",0],
+[289,34,"UBA6","Swastik Chhikara","India","Bat",30,"Uncapped",0],
+[291,34,"UBA6","Abhinav Tejrana","India","Bat",30,"Uncapped",0],
+[299,34,"UBA6","Joshua Brown","Australia","Bat",40,"Uncapped",0],
+[245,35,"UAL6","Aman Khan","India","AR",30,"Uncapped",12],
+[246,35,"UAL6","Atit Sheth","India","AR",30,"Uncapped",0],
+[247,35,"UAL6","Chiragvir Dhindsa","India","AR",30,"Uncapped",0],
+[248,35,"UAL6","Hrithik Shokeen","India","AR",30,"Uncapped",13],
+[249,35,"UAL6","Mayank Rawat","India","AR",30,"Uncapped",1],
+[250,35,"UAL6","Praveen Dubey","India","AR",30,"Uncapped",5],
+[251,35,"UAL6","Tanush Kotian","India","AR",30,"Uncapped",1],
+[252,35,"UAL6","Yuvraj Chaudhary","India","AR",30,"Uncapped",0],
+[253,36,"UFA6","Ajay Yadav","India","Pace",30,"Uncapped",0],
+[254,36,"UFA6","Gideon Peters","South Africa","Pace",30,"Uncapped",0],
+[255,36,"UFA6","Harsh Tanna","India","Pace",30,"Uncapped",0],
+[256,36,"UFA6","Irfan Umair","India","Pace",30,"Uncapped",0],
+[257,36,"UFA6","Sayed Irfan Aftab","India","Pace",30,"Uncapped",0],
+[258,36,"UFA6","Sunil Kumar","India","Pace",30,"Uncapped",0],
+[292,36,"UFA6","Navdeep Saini","India","Pace",50,"Uncapped",34],
+[259,37,"UAL7","Divyansh Joshi","India","AR",30,"Uncapped",0],
+[260,37,"UAL7","Kartik Siddhu","India","AR",30,"Uncapped",0],
+[261,37,"UAL7","R Rajkumar","India","AR",30,"Uncapped",0],
+[262,37,"UAL7","Rajandeep Singh","India","AR",30,"Uncapped",0],
+[263,37,"UAL7","Sammar Gajjar","India","AR",30,"Uncapped",0],
+[264,37,"UAL7","Shubhang Hegde","India","AR",30,"Uncapped",0],
+[265,37,"UAL7","Vanshaj Sharma","India","AR",30,"Uncapped",0],
+[266,37,"UAL7","Yash Dabas","India","AR",30,"Uncapped",0],
+[267,38,"UAL8","Amshi de Silva","USA","AR",40,"Associate",0],
+[268,38,"UAL8","Aryan Pandey","India","AR",30,"Uncapped",0],
+[269,38,"UAL8","Ashwanth Valthapa","India","AR",30,"Uncapped",0],
+[270,38,"UAL8","Harsh Tyagi","India","AR",30,"Uncapped",0],
+[271,38,"UAL8","Luckyraj Vaghela","India","AR",30,"Uncapped",0],
+[272,38,"UAL8","Mopada Ravikiran","India","AR",30,"Uncapped",0],
+[273,38,"UAL8","Rohit Kumar","India","AR",30,"Uncapped",0],
+[274,38,"UAL8","Yash Rathod","India","AR",30,"Uncapped",0],
+[275,39,"UAL9","Ankit Dabas","India","AR",30,"Uncapped",0],
+[276,39,"UAL9","Irfan ul-Haq","India","AR",30,"Uncapped",0],
+[277,39,"UAL9","Jitender Pal","India","AR",30,"Uncapped",0],
+[278,39,"UAL9","Jonty Sidhu","India","AR",30,"Uncapped",0],
+[279,39,"UAL9","Pavan Shankar","India","AR",30,"Uncapped",0],
+[280,39,"UAL9","Rohan Rana","India","AR",30,"Uncapped",0],
+[281,39,"UAL9","Siddhant Bansal","India","AR",30,"Uncapped",0],
+[282,39,"UAL9","Sumit Sharma","India","AR",30,"Uncapped",0],
+[290,39,"UAL9","Utkarsh Singh","India","AR",30,"Uncapped",0],
+[293,39,"UAL9","Ajay Kookana","India","AR",30,"Uncapped",0],
+[284,40,"BA2","Shamim Hossain","Bangladesh","Bat",75,"Capped",0],
+[295,40,"BA2","Jordan Hermann","South Africa","Bat",75,"Capped",0],
+[296,40,"BA2","Tim Robinson","New Zealand","Bat",75,"Capped",0],
+[1,40,"BA2","Bevon Jacobs","New Zealand","Bat",200,"Capped",0],
+[2,40,"BA2","Daryl Mitchell","New Zealand","Bat",200,"Capped",15],
+[5,40,"BA2","Pathum Nissanka","Sri Lanka","Bat",75,"Capped",10],
+[300,40,"BA2","Pavan Rathnayake","Sri Lanka","Bat",75,"Capped",0],
+[301,40,"BA2","Tawhid Hridoy","Bangladesh","Bat",75,"Capped",0]
+];
+const POOL=ROSTER.map(([serial,group,setCode,name,country,role,lakh,status,iplApps],id)=>({
+ id,serial,set:group-1,setCode,name,cty:country,role,os:country!=='India',base:lakh/100,status,
+ // Internal scouting estimate, not an official IPL rating.
+ rt:Math.min(10,(status==='Capped'?6.2:status==='Associate'?5.2:5.25)+Math.min(2,iplApps/40)+Math.min(1.8,lakh/115))
+}));
+const SETS=[];
 const ROLEN={Bat:'Batter',AR:'All-rounder',WK:'Wicketkeeper',Pace:'Fast bowler',Spin:'Spinner'};
-const PHOTOS=new Set(['adilrashid', 'akashdeep', 'camerongreen', 'davidmiller', 'fafduplessis', 'geraldcoetzee', 'glennmaxwell', 'jacobduffy', 'jakefrasermcgurk', 'jamiesmith', 'jonnybairstow', 'joshinglis', 'karnsharma', 'maheeshtheekshana', 'mujeeburrahman', 'mustafizurrahman', 'prithvishaw', 'quintondekock', 'rachinravindra', 'umeshyadav', 'venkateshiyer', 'waninduhasaranga']);
-const pkey=n=>n.toLowerCase().replace(/[^a-z]/g,'');
+const GROUP_ROLE={BA:'Bat',AL:'AR',WK:'WK',FA:'Pace',SP:'Spin'};
+for(const p of POOL) {
+ const family=p.setCode.replace(/^U/,'').replace(/\d+$/,'');
+ SETS[p.set]??=(p.setCode.startsWith('U')?'Uncapped ':'')+(ROLEN[GROUP_ROLE[family]]||'Players')+' · '+p.setCode;
+}
+
+const PHOTOS=new Set(["adilrashid", "akashdeep", "benstokes", "camerongreen", "davidmiller", "fafduplessis", "geraldcoetzee", "glennmaxwell", "jacobduffy", "jakefrasermcgurk", "jamiesmith", "jonnybairstow", "joshinglis", "karnsharma", "maheeshtheekshana", "mayankagarwal", "mujeeburrahman", "mustafizurrahman", "prithvishaw", "quintondekock", "rachinravindra", "shaihope", "umeshyadav", "venkateshiyer", "waninduhasaranga"]);
+const pkey=n=>n.normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'');
 const photo=p=>PHOTOS.has(pkey(p.name))?'img/'+pkey(p.name)+'.jpg':null;
 const inits=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
 const IMGC={};function loadImg(p,cb){const u=photo(p);if(!u)return cb(null);if(IMGC[u])return IMGC[u].complete?cb(IMGC[u]):IMGC[u].addEventListener('load',()=>cb(IMGC[u]));const i=new Image();IMGC[u]=i;i.onload=()=>cb(i);i.onerror=()=>cb(null);i.src=u;}
-function avatar(p,cls){const u=photo(p);return u?`<div class="av ${cls||''}"><img src="${u}" alt=""></div>`:`<div class="av mono ${cls||''}"><span>${inits(p.name)}</span></div>`;}
+function avatar(p,cls,loading='eager'){const u=photo(p);return u?`<div class="av ${cls||''}"><img src="${u}" loading="${loading}" decoding="async" alt=""></div>`:`<div class="av mono ${cls||''}"><span>${inits(p.name)}</span></div>`;}
 const CFG0={purse:50,squad:8,os:3,timer:12,ai:false};
 const QUICK_SOLO={team:'CSK',purse:25,squad:5,os:2,timer:8};
-const QUICK_NAMES=['Cameron Green','Venkatesh Iyer','Prithvi Shaw','David Miller','Jonny Bairstow','Akash Deep','Umesh Yadav','Karn Sharma'];
+const QUICK_NAMES=["Mayank Agarwal", "Ben Stokes", "Shai Hope", "Rachin Ravindra", "Akash Deep", "Maheesh Theekshana", "Mujeeb Ur Rahman", "Umesh Yadav"];
 const CF=()=>(G&&G.cfg)||CFG0;
 
 /* ---------- STYLE ---------- */
@@ -310,7 +579,7 @@ let AC=null,soundOn=true,voiceOn=true,voiceStatus='';
 const auctionAudio=window.createAuctionAudio?.({
  onStatus(status){
   voiceStatus=status.voiceAvailable?'':'Spoken commentary is unavailable on this device. Captions are still on.';
-  const b=$('#vc');if(b){b.title=voiceStatus||'Turn auctioneer voice on or off'; if(voiceStatus&&voiceOn)feed(esc(voiceStatus));}
+  const b=$('#vc');if(b){b.title=voiceStatus||(status.voiceName?'Dynamic commentary: '+status.voiceName:'Turn spoken commentary on or off'); if(voiceStatus&&voiceOn)feed(esc(voiceStatus));}
  }
 });
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC;}
@@ -407,7 +676,7 @@ function loop(){
 let amWatcher=false,wchat=[],peer=null,conns=[],isHost=false,myId='me',myName='',roomCode='',hostConn=null,timeOff=0;
 let G=null; // authoritative state on host, mirror on clients
 let lastEv=-1;
-const PFX='iplminiauc26-';
+const PFX='iplauction27-'; // Different player IDs from earlier releases.
 function newState(){return{phase:'lobby',humans:[],teams:Object.fromEntries(TEAMS.map(t=>[t.c,{purse:0,squad:[],os:0,owner:null}])),queue:[],lotIdx:-1,lot:null,bid:0,hi:null,deadline:0,ev:{id:0},log:[],sold:[],code:'',solo:false,watch:[],cfg:Object.assign({},CFG0),nb:0,paused:0};}
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 function now(){return Date.now()+timeOff;}
@@ -468,17 +737,11 @@ function togglePause(){
  else {G.paused=now();stopAI();}
  ev('pause',{on:!!G.paused});broadcast();
 }
-function toggleAutoBid(){
- if(!isHost||G.phase!=='auction')return;
- G.autoBid=!G.autoBid;
- if(G.autoBid)scheduleAI();else stopAI();
- broadcast();
-}
 function pickTeam(id,team){if(G.phase!=='lobby'||!TM[team])return;if(G.humans.some(h=>h.team===team&&h.id!==id))return;const h=G.humans.find(h=>h.id===id);if(h){h.team=team;broadcast();}}
 
 /* ---------- AUCTION ENGINE (host) ---------- */
 let tickT=null,aiT=null,nextLotT=null,aiTicket=0;
-const INTRO_MS=2800, AI_LIMIT=5;
+const INTRO_MS=2800, RIVAL_CLOSE_MS=1900, MAX_RIVAL_BIDS=8;
 function stopAI(){clearTimeout(aiT);aiT=null;aiTicket++;}
 function bidOpen(at=now()){return G.phase==='auction'&&!!G.lot&&!G.paused&&at>=G.opensAt&&at<G.deadline;}
 function setBidButton(){
@@ -497,14 +760,20 @@ function setBidButton(){
 }
 function startAuction(){
  if(!isHost||G.phase!=='lobby')return;
- G.phase='auction';G.autoBid=!!G.cfg.ai;
- TEAMS.forEach(t=>{const tm=G.teams[t.c];tm.purse=G.cfg.purse;tm.squad=[];tm.os=0;tm.owner=null;tm.need=pickNeeds();tm.off=!G.cfg.ai;});
+ G.phase='auction';
+ TEAMS.forEach(t=>{const tm=G.teams[t.c];tm.purse=G.cfg.purse;tm.squad=[];tm.os=0;tm.owner=null;tm.plan=makeTeamPlan();tm.off=!G.cfg.ai;});
  G.humans.forEach(h=>{if(h.team){G.teams[h.team].owner=h.id;G.teams[h.team].off=false;}});
- const q=[];for(let s=0;s<6;s++){const ps=POOL.filter(p=>p.set===s).map(p=>p.id);for(let i=ps.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ps[i],ps[j]]=[ps[j],ps[i]];}q.push(...ps);}
- G.queue=G.quick?QUICK_NAMES.map(name=>POOL.find(p=>p.name===name&&photo(p))).filter(Boolean).map(p=>p.id):q;G.lotIdx=-1;G.sold=[];G.log=[];nextLot();
+ const quickIds=QUICK_NAMES.map(name=>POOL.find(p=>p.name===name)?.id).filter(Number.isInteger);
+ G.queue=G.quick?quickIds:POOL.map(p=>p.id);G.lotIdx=-1;G.sold=[];G.log=[];nextLot();
  clearInterval(tickT);tickT=setInterval(hostTick,250);
 }
-function pickNeeds(){const r=['Bat','AR','WK','Pace','Spin'];return r.filter(()=>Math.random()<.55);}
+function makeTeamPlan(){
+ const roles=['Bat','AR','WK','Pace','Spin'];
+ // A franchise backs two roles more strongly and keeps its approach for the whole auction.
+ const first=roles.splice(Math.floor(Math.random()*roles.length),1)[0];
+ const second=roles[Math.floor(Math.random()*roles.length)];
+ return {priority:[first,second],tempo:rnd(.9,1.12),risk:rnd(.92,1.1)};
+}
 function ev(kind,extra){G.ev=Object.assign({id:G.ev.id+1,kind,at:now()},extra||{});}
 function nextLot(){
  if(G.phase!=='auction')return;
@@ -515,16 +784,32 @@ function nextLot(){
  G.hardClose=G.opensAt+3*CF().timer*1000;
  const prev=G.lotIdx>0?POOL[G.queue[G.lotIdx-1]].set:-1;G.say=(p.set!==prev?'Set '+(p.set+1)+': '+SETS[p.set]+' · ':'')+'Lot '+(G.lotIdx+1)+' — '+p.name;
  // AI valuations
- G.val={};TEAMS.forEach(t=>{G.val[t.c]=aiValue(t.c,p);});
+ scoutLot(p);
  ev('lot');broadcast();scheduleAI();
 }
 function canBuy(team,p,amt){const tm=G.teams[team];if(tm.off||G.paused)return false;if(tm.squad.length>=CF().squad)return false;if(p.os&&tm.os>=CF().os)return false;return amt<=tm.purse+1e-9;}
-function aiValue(team,p){const tm=G.teams[team];if(tm.squad.length>=CF().squad||(p.os&&tm.os>=CF().os))return 0;
- let v=p.base*(1+(p.rt-5)*0.55);if(p.set===0)v*=1.6;
- const need=(tm.need||[]).includes(p.role)&&!tm.squad.some(s=>POOL[s.p].role===p.role);v*=need?1.45:.85;
- v*=rnd(.6,1.5);if(Math.random()<.18)v*=rnd(1.4,2.4);// bidding-war fever
- if(Math.random()<.22)v=0;// not interested
- v*=Math.max(1,(CF().purse/CF().squad)/4.2);const reserve=Math.max(0,(Math.min(CF().squad,5)-tm.squad.length-1))*0.3;return r2(Math.min(v,tm.purse-reserve));}
+function aiValue(team,p){
+ const tm=G.teams[team], cfg=CF(), slots=cfg.squad-tm.squad.length;
+ if(tm.off||tm.owner||slots<=0||(p.os&&tm.os>=cfg.os))return 0;
+ const booked=tm.squad.filter(s=>POOL[s.p].role===p.role).length;
+ const priority=tm.plan.priority.includes(p.role);
+ // Never spend the whole purse on one player if the team still has places to fill.
+ const reserve=(slots-1)*Math.max(.3,Math.min(1.25,(cfg.purse/cfg.squad)*.18));
+ const allocation=tm.purse/slots;
+ const quality=1.02+(Math.max(1,Math.min(10,p.rt))-5)*.24;
+ const fit=booked===0?(priority?1.24:1.07):booked===1?.88:.65;
+ const overseas=p.os&&cfg.os-tm.os===1?.81:1;
+ const market=p.base*quality*fit*overseas*tm.plan.risk*rnd(.85,1.16)*(p.set===0?1.26:1);
+ const cap=Math.min(market,allocation*(priority?1.9:1.55),tm.purse-reserve);
+ return cap<p.base?0:Math.floor((cap+1e-9)*100)/100;
+}
+function scoutLot(p){
+ G.val=Object.fromEntries(TEAMS.map(t=>[t.c,aiValue(t.c,p)]));
+}
+function rivalCandidates(amt){
+ if(!CF().ai||G.aiBids>=MAX_RIVAL_BIDS)return [];
+ return TEAMS.map(t=>t.c).filter(c=>!G.teams[c].owner&&c!==G.hi&&G.val[c]>=amt&&canBuy(c,G.lot,amt));
+}
 function nextAmt(){return G.hi?r2(G.bid+inc(G.bid)):G.lot.base;}
 function placeBid(id,quote){
  if(!bidOpen()||quote.lotIdx!==G.lotIdx||quote.amount!==nextAmt())return;
@@ -534,30 +819,33 @@ function placeBid(id,quote){
 function doBid(team,isAI){
  const at=now();if(!bidOpen(at)||G.hi===team)return;
  const amt=nextAmt();if(!canBuy(team,G.lot,amt))return;
- if(isAI&&(!G.autoBid||G.aiBids>=AI_LIMIT||G.teams[team].owner||!(G.val[team]>=amt-1e-9)))return;
+ if(isAI&&(G.deadline-at<=RIVAL_CLOSE_MS||!rivalCandidates(amt).includes(team)))return;
  const prev=G.hi;G.nb++;if(isAI)G.aiBids++;
  if(!G.war.includes(team))G.war.push(team);
  G.war=G.war.slice(-2);if(prev&&!G.war.includes(prev))G.war.unshift(prev);
  G.bid=amt;G.hi=team;
- // Only a human paddle resets the full clock. A late computer bid gets a short reply window.
- G.deadline=Math.min(G.hardClose,Math.max(G.deadline,at+(isAI?2500:CF().timer*1000)));
+ // Rivals cannot prolong a lot. A human paddle gets a full reply window, up to the hard close.
+ if(!isAI)G.deadline=Math.min(G.hardClose,Math.max(G.deadline,at+CF().timer*1000));
  G.log.unshift({team,amt});G.log=G.log.slice(0,6);
  ev('bid',{team,amt,prev,nb:G.nb});broadcast();scheduleAI();
 }
 function scheduleAI(){
  stopAI();
- if(G.phase!=='auction'||!G.lot||!G.autoBid||G.paused||G.aiBids>=AI_LIMIT)return;
- const at=now(), amt=nextAmt();
- const candidates=TEAMS.map(t=>t.c).filter(c=>!G.teams[c].owner&&c!==G.hi&&G.val[c]>=amt-1e-9&&canBuy(c,G.lot,amt));
+ if(G.phase!=='auction'||!G.lot||G.paused)return;
+ const at=now(),quote=nextAmt(), candidates=rivalCandidates(quote);
  if(!candidates.length)return;
- const team=candidates[Math.floor(Math.random()*candidates.length)];
- const openDelay=Math.max(0,G.opensAt-at);
- const available=G.deadline-at-openDelay;
- if(available<1150)return;
- const delay=openDelay+Math.min(rnd(1000,2200),available-650);
- const ticket=aiTicket, lotIdx=G.lotIdx;
+ const ranked=candidates.map(team=>{
+  const headroom=(G.val[team]-quote)/Math.max(quote,.3);
+  // The most convinced scout usually raises first, without a fixed team order.
+  const response=rnd(960,2060)*G.teams[team].plan.tempo/(1+Math.min(.55,headroom*.35));
+  return {team,response};
+ }).sort((a,b)=>a.response-b.response);
+ const {team,response}=ranked[0];
+ const delay=Math.max(0,G.opensAt-at)+response;
+ if(at+delay>=G.deadline-RIVAL_CLOSE_MS)return;
+ const ticket=aiTicket,lotIdx=G.lotIdx;
  aiT=setTimeout(()=>{
-  if(ticket!==aiTicket||G.lotIdx!==lotIdx||!bidOpen())return;
+  if(ticket!==aiTicket||G.lotIdx!==lotIdx||!bidOpen()||nextAmt()!==quote)return;
   doBid(team,true);
  },delay);
 }
@@ -573,8 +861,11 @@ function hostTick(){
 function endAuction(){G.phase='done';G.lot=null;clearInterval(tickT);clearTimeout(nextLotT);stopAI();ev('done');broadcast();}
 function simRest(){ // solo only: fast-forward
  if(!isHost||!G.solo||G.phase!=='auction'||G.paused)return;stopAI();clearInterval(tickT);clearTimeout(nextLotT);
- const run=()=>{while(G.phase==='auction'){const p=G.lot;if(!p){G.lotIdx++;if(G.lotIdx>=G.queue.length)break;G.lot=POOL[G.queue[G.lotIdx]];G.bid=0;G.hi=null;G.val={};TEAMS.forEach(t=>G.val[t.c]=G.teams[t.c].owner?0:aiValue(t.c,G.lot));}
-   let guard=0;while(G.autoBid&&guard++<AI_LIMIT){const amt=nextAmt();const c=TEAMS.map(t=>t.c).filter(c=>c!==G.hi&&G.val[c]>=amt&&canBuy(c,G.lot,amt)&&!G.teams[c].owner);if(!c.length)break;const k=c[Math.floor(Math.random()*c.length)];G.bid=amt;G.hi=k;}
+ const run=()=>{while(G.phase==='auction'){const p=G.lot;if(!p){G.lotIdx++;if(G.lotIdx>=G.queue.length)break;G.lot=POOL[G.queue[G.lotIdx]];G.bid=0;G.hi=null;G.aiBids=0;scoutLot(G.lot);}
+   while(true){
+    const amt=nextAmt(), candidates=rivalCandidates(amt);if(!candidates.length)break;
+    G.hi=candidates[Math.floor(Math.random()*candidates.length)];G.bid=amt;G.aiBids++;
+   }
    const L=G.lot;if(G.hi){const tm=G.teams[G.hi];tm.purse=r2(tm.purse-G.bid);tm.squad.push({p:L.id,amt:G.bid});if(L.os)tm.os++;G.sold.push({p:L.id,team:G.hi,amt:G.bid});}
    G.lot=null;if(G.lotIdx+1>=G.queue.length)break;}
   endAuction();};run();
@@ -588,9 +879,10 @@ function showHome(){
  const tiles=TEAMS.map(t=>`<div class="mq" style="--club:${t.col}" title="${t.n}">${teamMark(t)}</div>`).join('');
  const teams='Franchises: '+TEAMS.map(t=>t.n).join(', ');
  s.innerHTML=`<div class="hwrap match-hero">
- <div class="brand"><span aria-hidden="true"></span> THE BIDDING HALL</div>
+ <div class="brand"><span aria-hidden="true"></span> 2027 PLAYER AUCTION</div>
  <h1 class="hero">IPL <span class="rot">Auction</span></h1>
  <p class="lede">Pick a franchise. Raise your paddle. Build a squad worth backing.</p>
+ <div class="hero-actions"><button class="pool-link" type="button" id="player-list">Browse <b>295 players</b> <span aria-hidden="true">↗</span></button><button class="sample-link" id="voice-sample" type="button"><span aria-hidden="true">▸</span> Hear commentary</button></div>
  <span class="hero-index" aria-hidden="true">01<span>/</span>10</span>
  </div>
  <div class="marq" role="img" aria-label="${teams}"><div class="mtrack" aria-hidden="true"><div class="mgroup">${tiles}</div><div class="mgroup">${tiles}</div></div></div>
@@ -609,14 +901,39 @@ function showHome(){
  <input class="inp codein" id="cd" maxlength="5" value="${qRoom}" placeholder="ROOM CODE">
  <div class="row"><button class="btn ghost" id="jn">Join & bid</button><button class="btn ghost" id="wt">Watch</button></div>
  <div class="err" id="err" role="status"></div></section>
- <div class="foot">A game inspired by the IPL auction. Not affiliated with the IPL or BCCI.<br>Player photos: Wikimedia Commons (CC BY-SA).</div></div>`;
+ <div class="foot">A game inspired by the IPL auction. Not affiliated with the IPL or BCCI.<br><a href="credits.html">Photo and audio credits</a>.</div></div>`;
  document.body.appendChild(s);
  const nm=()=>{myName=($('#nm').value||'').trim()||'Player';saveName(myName);unlockVoice();return true;};
  $('#cr').onclick=()=>{ac();nm();$('#err').textContent='Creating room…';hostCreate(false);};
+ $('#player-list').onclick=()=>openPlayerPool();
+ $('#voice-sample').onclick=()=>{ac();auctionAudio?.unlock();auctionAudio?.say('Welcome to the auction. Paddles ready.',{kind:'outcome',clip:'welcome'});};
  $('#so').onclick=()=>{myName='You';ac();unlockVoice();hostCreate(true,true);};
  $('#solo-custom').onclick=()=>{myName='You';ac();unlockVoice();hostCreate(true);};
  $('#wt').onclick=()=>{ac();nm();const c=$('#cd').value;if(c.length<5){err('Enter the 5-letter code to watch');return;}$('#err').textContent='Opening the gallery…';clientJoin(c,true);};
  $('#jn').onclick=()=>{ac();nm();const c=$('#cd').value;if(c.length<5){err('Enter the 5-letter code');return;}$('#err').textContent='Joining '+c.toUpperCase()+'…';clientJoin(c);};
+}
+function openPlayerPool(){
+ const dlg=el('dialog','player-pool');
+ dlg.setAttribute('aria-labelledby','pool-title');
+ dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">2027 AUCTION</div><h2 id="pool-title">Player shortlist</h2></div><form method="dialog"><button class="btn ghost" aria-label="Close player shortlist">Close</button></form></div>
+ <div class="pool-search"><label for="pool-q">Find a player</label><input class="inp" id="pool-q" type="search" placeholder="Name or country" autocomplete="off"></div>
+ <p><span id="pool-count" aria-live="polite"></span> · <a href="${ROSTER_SOURCE}" target="_blank" rel="noopener">Official IPL list ↗</a></p>
+ <ol class="pool-results" aria-label="Shortlisted players"></ol>
+ <button class="btn ghost" id="pool-more" type="button">Show more players</button>`;
+ document.body.append(dlg);
+ const input=$('#pool-q',dlg),more=$('#pool-more',dlg),list=$('.pool-results',dlg);
+ let limit=24;
+ function draw(){
+  const q=input.value.toLowerCase().trim();
+  const items=POOL.filter(p=>!q||`${p.name} ${p.cty} ${ROLEN[p.role]}`.toLowerCase().includes(q));
+  list.innerHTML=items.slice(0,limit).map(p=>`<li>${avatar(p,'sm','lazy')}<span><strong>${esc(p.name)}</strong><small>${esc(p.cty)} · ${ROLEN[p.role]}</small></span><b>${fmt(p.base)}</b></li>`).join('');
+  $('#pool-count',dlg).textContent=items.length+' of '+POOL.length+' players';
+  more.hidden=items.length<=limit;
+ }
+ input.addEventListener('input',()=>{limit=24;draw();});
+ more.addEventListener('click',()=>{const before=limit;limit+=24;draw();const next=list.children[before];if(next){next.tabIndex=-1;next.focus();}});
+ dlg.addEventListener('close',()=>{dlg.remove();$('#player-list')?.focus();},{once:true});
+ draw();dlg.showModal();input.focus();
 }
 function localName(){try{return esc(localStorage.getItem('ipl_name')||'');}catch(e){return '';}}
 function saveName(n){try{localStorage.setItem('ipl_name',n);}catch(e){}}
@@ -632,7 +949,7 @@ function showLobby(){
  const cfg=G.cfg,canStart=allPicked&&(cfg.ai||picked>=2);
  const seg=(k,vals,lab)=>`<div class="seg" data-k="${k}">${vals.map(v=>`<button data-v="${v}" class="${cfg[k]===v?'on':''}" ${isHost?'':'disabled'}>${lab?lab(v):v}</button>`).join('')}</div>`;
  lobbyEl.innerHTML=`<div class="card">
- ${G.solo?'<div class="solo-setup"><button type="button" class="lnk" id="solo-back">Back to modes</button><div><div class="lbl">Choose your settings</div><h2>Solo Auction</h2></div><p class="mut">Pick your franchise and run the full auction against nine computer teams.</p></div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
+ ${G.solo?'<div class="solo-setup"><button type="button" class="lnk" id="solo-back">Back to modes</button><div><div class="lbl">Choose your settings</div><h2>Solo Auction</h2></div><p class="mut">Choose your franchise and bid on the 295 players in the published shortlist.</p></div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
  <div class="lbl" style="margin-top:16px">Rules ${isHost?'':'(set by host)'}</div>
  <div class="opts">
   <div class="opt" style="grid-column:1/-1"><label>Purse · same for every team</label>${seg('purse',[25,50,90,120],v=>'₹'+v)}</div>
@@ -662,9 +979,9 @@ function buildHUD(){
  <div class="auc" id="say"></div><div class="comm"><span class="mic">LIVE</span><span class="t" id="cm" aria-live="polite">—</span></div><div class="mid"></div>
  <div class="bidbox"><div class="pinfo"><div id="pav"></div><div style="flex:1;min-width:0"><div class="pname" id="pn">—</div><div class="pmeta" id="pm"></div></div>
  <div class="ring"><svg width="58" height="58"><circle cx="29" cy="29" r="25" stroke="rgba(255,255,255,.1)" stroke-width="5" fill="none"/><circle id="rg" cx="29" cy="29" r="25" stroke="#E9C46A" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="0"/></svg><b id="cd">10</b></div></div>
- <div class="cur" id="cur"><div class="badge" id="hb" style="background:#222">—</div><div style="flex:1"><div class="lbl" id="hl">Opening bid</div><div class="amt" id="am">—</div></div></div>
+ <div class="cur" id="cur" data-stage="intro"><div class="badge" id="hb" style="background:#222">—</div><div style="flex:1"><div class="lbl" id="hl">Opening bid</div><div class="amt" id="am">—</div></div></div>
  ${amWatcher?`<div class="wch"><div class="wlog" id="wl"><div class="mut">Fan chat</div></div><div class="row" style="gap:6px"><input class="inp" id="wi" maxlength="120" placeholder="Cheer or comment…" style="margin:0;padding:10px 12px;font-size:14px"><button class="btn" id="ws" style="flex:none;width:auto;padding:10px 16px">Send</button></div></div>`:'<button class="btn bigbid" id="bb">BID</button>'}
- <div class="subrow"><div class="mut" id="mp" style="flex:1;align-self:center"></div>${isHost?'<button class="btn ghost" id="aiz" style="flex:none;width:auto">Stop rival bids</button><button class="btn ghost" id="pz" style="flex:none;width:auto">Pause</button>':''}${G.solo?'<button class="btn ghost" id="sim" style="flex:none;width:auto">Finish lots</button>':''}</div>
+ <div class="subrow"><div class="mut" id="mp" style="flex:1;align-self:center"></div>${isHost?'<button class="btn ghost" id="pz" style="flex:none;width:auto">Pause</button>':''}${G.solo?'<button class="btn ghost" id="sim" style="flex:none;width:auto">Finish lots</button>':''}</div>
  ${G.solo?'':`<div class="reacts">${REACTS.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div>`}</div>
  <div class="strip" id="strip"></div>`;
  if(amWatcher){const sendC=()=>{const v=$('#wi').value.trim();if(!v)return;hostConn&&hostConn.open&&hostConn.send({t:'wchat',m:v});$('#wi').value='';};$('#ws').onclick=sendC;$('#wi').onkeydown=e=>{if(e.key==='Enter')sendC();};drawChat();}
@@ -678,7 +995,6 @@ function buildHUD(){
   else {auctionAudio?.stopSpeech?.();window.speechSynthesis?.cancel();}
  };
  const pz=$('#pz');if(pz)pz.onclick=()=>togglePause();
- const aiz=$('#aiz');if(aiz)aiz.onclick=toggleAutoBid;
  UI.querySelectorAll('.reacts button').forEach(b=>b.onclick=()=>{if(amWatcher)send({t:'wreact',e:b.dataset.e});else send({t:'react',e:b.dataset.e});if(navigator.vibrate)navigator.vibrate(8);});
  $('#snd').onclick=e=>{
   soundOn=!soundOn;const b=e.currentTarget;
@@ -704,7 +1020,6 @@ function render(){
  setBidButton();
  if(me){const tm=G.teams[me];$('#mp').innerHTML=`<b style="color:${TM[me].col==='#1B2133'?'#C9A64B':TM[me].col}">${me}</b> · Purse ${fmt(tm.purse)} · ${tm.squad.length}/${CF().squad} · ✈${tm.os}/${CF().os}`;}
  const pz=$('#pz');if(pz){pz.textContent=G.paused?'Resume':'Pause';pz.disabled=!p;}
- const aiz=$('#aiz');if(aiz){aiz.hidden=!CF().ai;aiz.textContent=G.autoBid?'Stop rival bids':'Resume rival bids';aiz.setAttribute('aria-pressed',String(G.autoBid));}
  const sim=$('#sim');if(sim)sim.disabled=!!G.paused;
  let po=$('#pov');if(G.paused&&!po){po=el('div','paused','PAUSED');po.id='pov';document.body.appendChild(po);}else if(!G.paused&&po)po.remove();
  const strip=$('#strip'), scroll=strip.scrollLeft;
@@ -723,33 +1038,38 @@ function uiLoop(){
  if(!G||G.phase!=='auction'||!hudBuilt)return;
  const rg=$('#rg'),cd=$('#cd');if(!rg)return;
  setBidButton();
+ const cur=$('#cur'), nowMs=now();
+ const left=Math.max(0,(G.deadline-nowMs)/1000);
+ const stage=!G.lot?'settled':G.paused?'paused':nowMs<G.opensAt?'intro':left<=2?'closing':'open';
+ if(cur.dataset.stage!==stage)cur.dataset.stage=stage;
  if(!G.lot){cd.textContent='';rg.style.strokeDashoffset=157;return;}
  if(G.paused){cd.textContent='II';return;}
- if(now()<G.opensAt){cd.textContent='—';rg.style.strokeDashoffset=0;return;}
- const left=Math.max(0,(G.deadline-now())/1000);const shown=Math.min(CF().timer,left);
+ if(nowMs<G.opensAt){cd.textContent='—';rg.style.strokeDashoffset=0;return;}
+ const shown=Math.min(CF().timer,left);
  cd.textContent=Math.ceil(shown);rg.style.strokeDashoffset=157*(1-shown/CF().timer);
  rg.style.stroke=shown<3?'#ff5a5a':shown<6?'#ffb347':'#E9C46A';
  const sec=Math.ceil(shown);if(sec!==lastTickSec){lastTickSec=sec;if(sec<=3&&sec>0){SND.tick();}
-  if(G.hi){if(sec===3){say('Going once…');speak('Going once.','count');}if(sec===2){say('Going twice…');speak('Going twice.','count');}}}
+  if(G.hi){if(sec===3){say('Going once…');speak('Going once.','count','going-once');}if(sec===2){say('Going twice…');speak('Going twice.','count','going-twice');}}}
 }
 function say(t){const s=$('#say');if(s){s.textContent=t;}}
 function handleEv(){
  const e=G.ev;if(!e||e.id===lastEv)return;if(e.kind==='lot')lastTickSec=-1;const first=lastEv===-1;lastEv=e.id;if(first&&e.kind!=='lot'&&e.kind!=='bid')return;
- if(e.kind==='lot'){SND.lot();drawCard(G.lot);if(G.lot&&now()-e.at<2500)intro(G.lot);cardTarget+=Math.PI*2;comm(lineLot(G.lot),true);}
- else if(e.kind==='pause'){comm(e.on?'The auctioneer calls a short break.':'And we are back. Paddles up!',true);}
+ if(e.kind==='lot'){SND.lot();drawCard(G.lot);if(G.lot&&now()-e.at<2500)intro(G.lot);cardTarget+=Math.PI*2;comm(lineLot(G.lot),true,null,'intro',QUICK_NAMES.includes(G.lot.name)?G.lot.name.toLowerCase().replace(/ /g,'-'):null);}
+ else if(e.kind==='pause'){comm(e.on?'We will take a short break.':'And we are back. Paddles up!',true,null,'intro',e.on?'pause':'resume');}
  else if(e.kind==='bid'){SND.bid();const pd=paddles[e.team];if(pd)pd.userData.base=.9;const am=$('#am');if(am){am.classList.remove('pop');void am.offsetWidth;am.classList.add('pop');}const bidCard=$('#cur');if(bidCard){bidCard.classList.remove('bid-hit');void bidCard.offsetWidth;bidCard.classList.add('bid-hit');}feed(`<span class="chip" style="background:${TM[e.team].col};color:${TM[e.team].fg}">${e.team}</span>${fmt(e.amt)}`);const L=lineBid(e);comm(L.t,false,L.say);}
  else if(e.kind==='sold'){SND.gavel();gavelT=1;shake=.35;burst(TM[e.team].col);const p=POOL[e.p];drawCard(p,e.amt);const me=myTeam();
-  comm(lineSold(e),true,null,'outcome');soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
+  const saleLine=lineSold(e);comm(saleLine,true,null,'outcome','sold',saleLine.replace(/^Sold!\s*/,''));soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
  else if(e.kind==='unsold'){SND.unsold();toast('UNSOLD','#ff6b6b',POOL[e.p].name);comm(pick([`No paddles go up. ${POOL[e.p].name} goes unsold.`,`Silence in the hall. ${POOL[e.p].name} is unsold at ${words(POOL[e.p].base)}.`]),true,null,'outcome');flash('#ff2d2d');}
 }
 /* ---------- COMMENTARY ---------- */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function words(v){v=Math.round(v*100);const cr=Math.floor(v/100),l=v%100;if(!cr)return l+' lakh';return cr+(cr===1?' crore':' crore')+(l?' '+l+' lakh':'');}
 function unlockVoice(welcome){auctionAudio?.unlock(voiceOn?welcome:undefined);}
-function speak(t,kind='bid'){if(voiceOn)auctionAudio?.say(t.replace(/(\d+) crore (\d+) lakh/g,'$1 crore and $2 lakh'),{kind});}
-function comm(t,spk,say2,kind='intro'){const c=$('#cm');if(c)c.textContent=t;if(spk)speak(t,kind);else if(say2)speak(say2,'bid');}
+const spokenAmounts=t=>t.replace(/(\d+) crore (\d+) lakh/g,'$1 crore and $2 lakh');
+function speak(t,kind='bid',clip=null,after=''){if(voiceOn)auctionAudio?.say(spokenAmounts(t),{kind,clip,after:spokenAmounts(after)});}
+function comm(t,spk,say2,kind='intro',clip=null,after=''){const c=$('#cm');if(c)c.textContent=t;if(spk)speak(t,kind,clip,after);else if(say2)speak(say2,'bid');}
 function lineLot(p){const r=ROLEN[p.role].toLowerCase(),o=p.os?`overseas ${r} from ${CTY[p.cty]||p.cty}`:`Indian ${r}`;
- const open=p.set===0?pick(['A marquee name under the hammer!','Big one now, from the marquee set.']):pick(['Next up,','Moving on,','Lot number '+(G.lotIdx+1)+',']);
+ const open=pick(['Next up.','Here comes our next player.','Lot number '+(G.lotIdx+1)+'.']);
  return `${open} ${p.name}, ${o}. Opening price: ${words(p.base)} rupees.`;}
 function lineBid(e){const p=G.lot;if(!p)return{t:''};const T=TM[e.team].n,a=words(e.amt),x=e.amt/p.base;
  let t;if(e.nb===1)t=pick([`${T} open the bidding at ${a}.`,`First paddle up, ${T}, at ${a}.`]);

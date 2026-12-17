@@ -235,3 +235,44 @@ body #ui .subrow .btn {font-size:.67rem;}
 @media (min-width:780px){body .match-modes{grid-template-columns:1.08fr 1fr;gap:17px;}}
 @media (max-width:520px){body .hero-index{display:none}body .match-hero::after{right:-150px;top:-115px;}}
 @media (max-width:410px){body .top .pill{font-size:.66rem;padding-inline:6px;}body .top .row{gap:3px!important;}body .top .row button{min-height:36px;}}
+
+/* Match broadcast timing: quiet field colors, a clean portrait wipe, one decisive sale. */
+body #ui .cur { position:relative; overflow:hidden; }
+body #ui .cur::after { content:""; position:absolute; inset:0 auto 0 0; width:3px; background:#80b8a1; opacity:0; transition:opacity .2s; }
+body #ui .cur[data-stage=open]::after { opacity:1; }
+body #ui .cur[data-stage=closing]::after { opacity:1; background:#f9d34c; }
+body #ui .amt.pop { animation:price-beat .32s var(--fast-out); }
+@keyframes price-beat { from { opacity:.74; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+body .intro .iph { animation:field-portrait .58s var(--fast-out) both; }
+body .intro .iph::before { transform:none; inset:6% -3% -3% 5%; }
+body .intro .iph .av::after { display:none; }
+@keyframes field-portrait { from { opacity:0; transform:translateX(-13px); clip-path:inset(-8% 52% -8% -8%); } to { opacity:1; transform:none; clip-path:inset(-8%); } }
+body .sold .stamp { animation:broadcast-stamp .4s .18s var(--fast-out) both; transform:none; }
+@keyframes broadcast-stamp { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) {
+ body #ui .cur::after { transition:none; }
+ body .intro .iph, body .sold .stamp, body #ui .amt.pop { animation:none!important; }
+}
+
+/* Browse the entire published shortlist without starting a room. */
+body .pool-link{display:inline-flex;gap:5px;align-items:center;border:1px solid #63758980;border-radius:6px;padding:8px 12px;min-height:40px;background:#182536;color:var(--txt);font-size:.84rem;cursor:pointer;}
+body .pool-link span{color:var(--gold);margin-left:3px;}
+body .player-pool{width:min(560px,calc(100% - 24px));max-height:min(82dvh,760px);border:1px solid #63778c;border-radius:12px;padding:16px 18px;background:#121e2e;color:var(--txt);}
+body .player-pool::backdrop{background:#030911b5;}
+body .pool-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;}
+body .pool-head h2{margin:4px 0 0;letter-spacing:-.05em;}
+body .pool-head .btn{min-width:76px;}
+body .pool-search label{font-size:.8rem;color:var(--mut);}
+body .pool-search input{margin:6px 0 0;}
+body .player-pool p{font-size:.8rem;color:var(--mut);}
+body .player-pool a{color:var(--gold);}
+body .pool-results{list-style:none;padding:0;margin:0 0 12px;}
+body .pool-results li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;min-height:57px;align-items:center;border-bottom:1px solid var(--line);}
+body .pool-results .av.sm{width:36px;height:36px;}
+body .pool-results strong{display:block;overflow-wrap:anywhere;}
+body .pool-results small{display:block;margin-top:2px;color:var(--mut);font-size:.73rem;}
+body #pool-more[hidden]{display:none;}
+body .hero-actions{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:3px 0 8px;}
+body .sample-link{border:0;background:none;color:var(--mut);font-size:.84rem;min-height:40px;padding:6px 2px;cursor:pointer;}
+body .sample-link span,body .sample-link:hover{color:var(--gold);}
+body .home .foot a{color:var(--mut);text-underline-offset:3px;}

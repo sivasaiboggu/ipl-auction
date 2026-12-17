@@ -1,4 +1,4 @@
-/* Browser auctioneer and original short stadium cues. No music or voice downloads. */
+/* Bundled commentary recordings with device speech for live names and prices. */
 (() => {
  'use strict';
  window.createAuctionAudio = ({onStatus=()=>{}}={}) => {
@@ -9,17 +9,53 @@
   const ranks={outcome:3,intro:2,count:1,bid:0};
   const delivery={outcome:[.94,1.025],intro:[.96,1.015],count:[.91,.985],bid:[1.01,1]};
   let activeLine=null,voiceName='';
+  const clips=new Set(['welcome','going-once','going-twice','sold','pause','resume','preview','mayank-agarwal','ben-stokes','shai-hope','rachin-ravindra','akash-deep','maheesh-theekshana','mujeeb-ur-rahman','umesh-yadav']);
+  const buffers=new Map();
+  function loadClip(id){
+   if(!buffers.has(id))buffers.set(id,fetch('voice/'+id+'.mp3').then(r=>{
+    if(!r.ok)throw new Error('Commentary unavailable');
+    return r.arrayBuffer();
+   }).then(b=>ctx.decodeAudioData(b)).catch(err=>{buffers.delete(id);throw err;}));
+   return buffers.get(id);
+  }
+  function advance(){
+   const next=pending;pending=null;
+   if(next&&(ranks[next.kind]>=2||Date.now()-next.at<(next.kind==='count'?950:2000)))dispatch(next);
+  }
+  function dispatch(line){
+   const native=()=>synth&&Utterance&&!voiceFailed;
+   if(!clips.has(line.clip)||ctx?.state!=='running'||typeof fetch!=='function'){
+    if(native())speak(line);else advance();return;
+   }
+   const playing={stop(){try{playing.node?.stop();}catch{}}};
+   active=playing;activeLine=line;
+   function finish(fallback){
+    if(active!==playing)return;
+    clearTimeout(timeout);active=activeLine=null;duck(false);
+    if(fallback&&native())speak({...line,clip:null});
+    else if(!fallback&&line.after&&native())speak({...line,text:line.after,clip:null});
+    else advance();
+   }
+   timeout=setTimeout(()=>finish(true),line.kind==='count'?425:1000);
+   loadClip(line.clip).then(buffer=>{
+    if(active!==playing)return;
+    const source=ctx.createBufferSource();playing.node=source;source.buffer=buffer;
+    source.connect(ctx.destination);
+    source.onended=()=>{source.disconnect();finish(false);};
+    source.start();clearTimeout(timeout);duck(true);
+   }).catch(()=>finish(true));
+  }
   function chooseVoice(){
    const rank=v=>(/natural|enhanced|premium|neural|wavenet/i.test(v.name)?32:0)+
     (/^en[-_]IN$/i.test(v.lang)?24:0)+(+!!v.default*4)+(+!!v.localService*2);
    try{return synth?.getVoices().filter(v=>/^en(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a))[0];}
    catch{return undefined;}
   }
-  const publish=()=>onStatus({voiceAvailable:!!(synth&&Utterance)&&!voiceFailed,voiceFailed,voiceName});
+  const publish=()=>onStatus({voiceAvailable:!!Audio||(!!(synth&&Utterance)&&!voiceFailed),voiceFailed,voiceName});
   function duck(enabled){if(bus&&ctx?.state==='running')bus.gain.setTargetAtTime(enabled?.40:.68,ctx.currentTime,.06);}
   function stopSpeech(){
    clearTimeout(timeout);const was=active;active=activeLine=pending=null;
-   duck(false);if(was)try{synth.cancel();}catch{}
+   duck(false);if(was?.stop)was.stop();else if(was)try{synth.cancel();}catch{}
   }
   function speak(line,fallback=false){
    const u=new Utterance(line.text),v=fallback?undefined:chooseVoice();
@@ -32,8 +68,7 @@
     clearTimeout(timeout);active=activeLine=null;duck(false);
     if(failed&&!started&&!fallback){try{synth.cancel();}catch{}speak(line,true);return;}
     if(failed&&!started){pending=null;voiceFailed=true;publish();return;}
-    const next=pending;pending=null;
-    if(next&&(ranks[next.kind]>=2||Date.now()-next.at<(next.kind==='count'?950:2000)))speak(next);
+    advance();
    }
    u.onstart=()=>{
     if(active!==u)return;
@@ -45,24 +80,26 @@
    timeout=setTimeout(()=>finish(true),2400);
    try{if(synth.paused)synth.resume();synth.speak(u);}catch{finish(true);}
   }
-  function say(value,{priority=false,kind=priority?'intro':'bid'}={}){
+  function say(value,{priority=false,kind=priority?'intro':'bid',clip=null,after=''}={}){
    const text=typeof value==='string'?value.trim().slice(0,230):'';
-   if(!text||!unlocked||!synth||!Utterance||voiceFailed)return false;
+   if(!text||!unlocked||(!clips.has(clip)&&(!synth||!Utterance||voiceFailed)))return false;
    if(!Object.prototype.hasOwnProperty.call(ranks,kind))kind='bid';
-   const line={text,kind,at:Date.now()};
+   const line={text,kind,clip,after,at:Date.now()};
    if(active){
     if(kind==='outcome'||(kind==='intro'&&ranks[activeLine.kind]<2))stopSpeech();
     else{if(!pending||ranks[kind]>=ranks[pending.kind])pending=line;return true;}
    }
-   speak(line);return true;
+   dispatch(line);return true;
   }
   function unlock(welcome){
    unlocked=true;voiceFailed=false;
    if(Audio)try{
     if(!ctx){ctx=new Audio();bus=ctx.createGain();bus.gain.value=.68;bus.connect(ctx.destination);}
-    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    const warm=()=>{if(typeof fetch==='function')for(const id of ['going-once','going-twice','sold','pause','resume'])loadClip(id).catch(()=>{});};
+    if(ctx.state!=='running')ctx.resume().then(warm).catch(()=>{});
+    else warm();
    }catch{}
-   if(welcome)say(welcome,{priority:true});
+   if(welcome)say(welcome,{priority:true,clip:'preview'});
    publish();
   }
   function play(source,t,duration,volume,attack,filter){

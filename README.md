@@ -62,7 +62,13 @@ This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
 
 ### Bid timing and sound
 
-- A computer bidder can open a lot on its own after the player introduction. It can neither bid after the hammer nor bid while the room is paused. Computer bids are capped at five per lot, and every lot has a hard closing time. The host can stop and resume computer bids separately from pausing the auction.
+- Computer bidders can open a lot on their own. Each franchise weighs squad needs, overseas slots, and cash in reserve before bidding. Rivals can’t extend the bidding clock and step back before the final call. Pausing the auction pauses every bidder.
 - Use **Teams** or tap a franchise in the score strip to see signings, prices, remaining purse and overseas slots.
-- Use **Commentary** in the auction toolbar to test spoken commentary. Commentary prefers natural-sounding voices installed in the browser, with Indian English preferred when available at comparable quality. Rapid bids do not cut off introductions or sale calls. The on-screen commentary works without audio. **Sound** controls effects. The SOLD fanfare is original and does not use IPL broadcast audio.
+- Use **Commentary** in the auction toolbar to test spoken commentary. Bundled calls play with no voice service; dynamic calls prefer natural device voices when available. Rapid bids do not cut off introductions or sale calls. The on-screen commentary works without audio. **Sound** controls effects. The SOLD fanfare is original and does not use IPL broadcast audio.
 - Franchise marks are sourced from the [IPL team directory](https://www.iplt20.com/teams) and served locally to avoid a third-party dependency during play. Marks identify the teams in this unofficial fan game and belong to their respective owners. Initials are shown if a mark fails to load.
+
+### 2027 shortlist
+
+Browse the 295 players from the IPL's [updated 16 December shortlist](https://www.iplt20.com/cms/files/jot2qw8s50z1/1C2rzkzPKzoAooxX6DUxJ2/b633d1609992f6d5e4b1ba340ecf1be2/TATA_IPL_2027_Auction_List_16th_December.pdf). Custom auctions follow the published set order. Quick solo starts with eight players. The simulator uses configurable purses and simulated prices; it does not replay actual winning bids.
+
+Quick-lot introductions and standard calls use bundled Kokoro recordings. Dynamic phrases can use the browser's voice. See [photo and audio credits](credits.html) for attribution. When updating the embedded list, `python tools/extract-2027-roster.py source.pdf roster.json` extracts the public auction fields with PyMuPDF; verify every row and update the generated data block and smoke-test totals.
