@@ -229,6 +229,7 @@ label{display:block;margin:20px 0 6px;color:#d6dfee;font-size:14px}
 .confetti{position:absolute;width:7px;height:13px;left:50%;top:45%}
 .intro:before{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(110deg,transparent 38%,#fce5a744 50%,transparent 62%);animation:sweep 1s var(--in) both}
 .intro .nameplate,.intro #facts{animation:enter .5s .13s var(--in) backwards}
+.bid-hit .ring b{animation:pop .35s var(--in)}
 .bid-hit #am{animation:pop .3s var(--in);transform-origin:left center}
 .bid-hit .leader .team-mark,.bid-hit li:first-child{animation:paddle .38s var(--in)}
 @keyframes in{from{opacity:0}}

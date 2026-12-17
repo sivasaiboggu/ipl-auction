@@ -49,8 +49,13 @@ const port=Number(process.env.PEER_TEST_PORT||9014);
   await guest.waitForSelector('#bb:enabled');
   assert.equal(await fan.locator('#bb').count(),0);
   assert.equal(await host.locator('.ts').count(),2);
-  await guest.click('#bb');await host.waitForFunction(()=>document.querySelector('#hb').textContent==='MI');
-  await host.click('#bb');
+  const checkReset=async leader=>Promise.all([host,guest,fan].map(page=>
+   page.waitForFunction(team=>document.querySelector('#hb').textContent===team&&
+    Number(document.querySelector('#clock').textContent)>=7,leader,{timeout:2500})));
+  await guest.waitForFunction(()=>document.querySelector('#clock').textContent==='5');
+  await guest.click('#bb');await checkReset('MI');
+  await host.waitForFunction(()=>document.querySelector('#clock').textContent==='2');
+  await host.click('#bb');await checkReset('CSK');
   for(const page of [guest,fan]){
    await page.waitForFunction(()=>document.querySelector('#hb').textContent==='CSK');
    assert.equal(await page.locator('#count').textContent(),'2 bids');

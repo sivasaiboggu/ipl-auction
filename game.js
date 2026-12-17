@@ -651,7 +651,7 @@ function savedSolo(){
 function resumeSolo(saved){
  leavePeer();isHost=true;myId='host';myName='You';G=saved.state;
  const lag=now()-saved.at;G.paused=0;
- G.opensAt+=lag;G.deadline+=lag;G.hardClose+=lag;
+ G.opensAt+=lag;G.deadline+=lag;
  ac();unlockVoice();lastEv=-1;
  tickT=setInterval(hostTick,100);
  if(!G.lot){nextLot();return;}
@@ -809,7 +809,7 @@ function send(m){
 }
 function togglePause(){
  if(!isHost||G.phase!=='auction'||!G.lot||now()>=G.deadline&&!G.paused)return;
- if(G.paused){const delay=now()-G.paused;G.opensAt+=delay;G.deadline+=delay;G.hardClose+=delay;G.paused=0;scheduleAI();}
+ if(G.paused){const delay=now()-G.paused;G.opensAt+=delay;G.deadline+=delay;G.paused=0;scheduleAI();}
  else {G.paused=now();stopAI();broadcastMic?.stop();}
  ev('pause',{on:!!G.paused});broadcast();
 }
@@ -875,7 +875,6 @@ function nextLot(){
  G.lotIdx++;
  const p=POOL[G.queue[G.lotIdx]];G.lot=p;G.bid=0;G.hi=null;G.nb=0;G.log=[];G.aiBids=0;G.opensAt=now()+INTRO_MS;
  G.deadline=G.opensAt+CF().timer*1000;
- G.hardClose=G.opensAt+3*CF().timer*1000;
  // AI valuations
  scoutLot(p);
  ev('lot');broadcast();scheduleAI();
@@ -930,10 +929,10 @@ function doBid(team,isAI){
  if(isAI&&(G.deadline-at<=RIVAL_CLOSE_MS||!rivalCandidates(amt).includes(team)))return;
  const prev=G.hi;G.nb++;if(isAI)G.aiBids++;
  G.bid=amt;G.hi=team;
- // Rivals cannot prolong a lot. A human paddle gets a full reply window, up to the hard close.
- if(!isAI)G.deadline=Math.min(G.hardClose,Math.max(G.deadline,at+CF().timer*1000));
+ // Every accepted bid starts a full reply window on the host clock.
+ G.deadline=at+CF().timer*1000;
  G.log.unshift({team,amt,number:G.nb});G.log.length=Math.min(5,G.log.length);
- ev('bid',{team,amt,prev,nb:G.nb});broadcast();scheduleAI();return true;
+ ev('bid',{at,team,amt,prev,nb:G.nb});broadcast();scheduleAI();return true;
 }
 function scheduleAI(){
  stopAI();
@@ -1118,7 +1117,7 @@ function howToPlay(){
  <p><b>2027 squads</b> starts with each franchise’s retained players and remaining purse. Bid on 295 shortlisted players.</p>
  <p><b>Mega auction</b> starts with an empty squad and ₹120 Cr. All 479 players are in play, with a game price of ₹2 Cr for retained stars.</p>
  <p>In <b>Demo vs AI</b>, face nine computer teams for ten marquee players. Continue with your purchases or start again. Invite friends with a room code to play together. The host picks the format. Each team can sign up to <b>25 players</b>, including eight overseas players.</p>
- <p>Choose an 8, 12 or 20 second clock. A human bid resets the timer, up to three times the original window. Computer bids never extend it.</p>
+ <p>Choose an 8, 12 or 20 second clock. Every accepted bid, including a computer bid, restarts the full countdown.</p>
  <p>Tap <b>Bid</b> or press <kbd>Space</kbd> to offer the displayed price. The highest bid at zero wins. In solo play, pass to let rivals settle a lot, or pause to simulate the remaining lots.</p>
  <p>Use the star in <b>Player pool</b> to save targets on this device. In solo play, pause to simulate up to your next saved player. Rivals can still win the current lot. Opening the pool pauses solo bidding. In a live room the clock keeps running.</p>
  <p>These are simulated sales. <a href="credits.html">See data sources</a>.</p>`;
@@ -1534,7 +1533,8 @@ function uiLoop(){
  const phase=!G.lot?'settled':G.paused?'paused':at<G.opensAt?'intro':left<=3?'closing':'open';
  if(cur.dataset.stage!==phase)cur.dataset.stage=phase;
  const seconds=Math.min(CF().timer,left),sec=Math.ceil(seconds);
- const msg=!G.lot?(G.hi?'Sold':'Unsold'):G.paused?'Paused':phase==='intro'?'On the block':sec>3?'Bidding open':!G.hi?'Last call':sec===3?'Going once':sec===2?'Going twice':'Final call';
+ const reset=G.ev.kind==='bid'&&at-G.ev.at<700;
+ const msg=!G.lot?(G.hi?'Sold':'Unsold'):G.paused?'Paused':phase==='intro'?'On the block':reset?'Clock reset':sec>3?'Bidding open':!G.hi?'Last call':sec===3?'Going once':sec===2?'Going twice':'Final call';
  if($('#say').textContent!==msg)$('#say').textContent=msg;
  const digit=!G.lot?'0':phase==='intro'?'–':String(sec);
  if(clock.textContent!==digit)clock.textContent=digit;
