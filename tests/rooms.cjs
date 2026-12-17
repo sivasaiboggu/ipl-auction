@@ -31,12 +31,14 @@ const port=Number(process.env.PEER_TEST_PORT||9014);
    return page;
   }
   const host=await user('Host',1280);await host.click('#cr');await host.click('.lobby [data-mode=season]');
+  await host.selectOption('#speed','8');
   const code=await host.textContent('.roomcode');
   assert.match(code,/^[A-Z2-9]{5}$/);
   const link='?room='+code;
   const guest=await user('Guest',390,link);
   assert.equal(await guest.inputValue('#cd'),code);
   await guest.click('#jn');await guest.waitForSelector('.lobby');
+  assert.match(await guest.textContent('.room-rules'),/8s clock/);
   assert.ok(await guest.isDisabled('[data-t=CSK]'));
   await guest.click('[data-t=MI]');
   await host.waitForSelector('[data-t=MI]:disabled');
@@ -53,6 +55,9 @@ const port=Number(process.env.PEER_TEST_PORT||9014);
    await page.waitForFunction(()=>document.querySelector('#hb').textContent==='CSK');
    assert.equal(await page.locator('#count').textContent(),'2 bids');
   }
+  await fan.click('#scout');await fan.waitForSelector('.scouting');
+  assert.equal(await host.locator('#pov').count(),0);
+  await fan.keyboard.press('Escape');
   await host.click('#pz');await guest.waitForSelector('#pov');
   await guest.reload();await guest.click('#jn');await guest.waitForSelector('#pov');
   assert.match(await guest.textContent('#mp'),/^MI/);

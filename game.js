@@ -576,18 +576,27 @@ document.addEventListener('load',e=>{
 },true);
 
 /* ---------- AUDIO ---------- */
-let AC=null,soundOn=true,voiceOn=true,voiceStatus='';
+function preference(key,fallback){
+ try{return JSON.parse(localStorage.getItem('ipl-'+key))??fallback;}catch{return fallback;}
+}
+function remember(key,value){
+ try{localStorage.setItem('ipl-'+key,JSON.stringify(value));return true;}catch{return false;}
+}
+let AC=null,soundOn=preference('effects',true),voiceOn=preference('speech',true),voiceStatus='';
 const auctionAudio=window.createAuctionAudio?.({
  onStatus(status){
   voiceStatus=status.voiceAvailable?'':'Spoken commentary is unavailable on this device. Captions are still on.';
   const b=$('#vc');if(b){b.title=voiceStatus||(status.voiceName?'Dynamic commentary: '+status.voiceName:'Choose a voice or mute commentary'); if(voiceStatus&&voiceOn)feed(voiceStatus);}
  }
 });
+auctionAudio?.setEffectsMuted(!soundOn);
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC;}
 function tone(f,d,type='sine',v=.15,slide){const a=ac();if(!a||!soundOn)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d);}
 const SND={bid(){tone(880,.09,'triangle',.12);tone(1320,.12,'sine',.06);},tick(){tone(1000,.05,'square',.04);},gavel(){if(soundOn)auctionAudio?.cue('sold');},unsold(){if(soundOn)auctionAudio?.cue('unsold');},lot(){if(soundOn)auctionAudio?.cue('intro');}};
 
 const paths={
+ star:'m12 2 3.1 6.4 7 1-5.05 4.95 1.2 7L12 18l-6.25 3.35 1.2-7L1.9 9.4l7-1z',
+ download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  hammer:'M14 13 4 23l-3-3 10-10M10 6l7 7m-9-5 6-6m-1 12 6-6M12 1l9 9M6 7l9 9M12 22h11',
  play:'M6 4v16l14-8z',
  users:'M14 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M16 3a4 4 0 0 1 0 7m6 10v-2a4 4 0 0 0-4-4',
@@ -622,8 +631,8 @@ function saveSolo(){
  try{
   if(G.phase==='done'){localStorage.removeItem(SAVE_KEY);return;}
   const at=G.paused||now();
-  localStorage.setItem(SAVE_KEY,JSON.stringify({state:G,at}));
- }catch{}
+  localStorage.setItem(SAVE_KEY,JSON.stringify({state:G,at}));return true;
+ }catch{return false;}
 }
 function savedSolo(){
  try{
@@ -669,7 +678,7 @@ function leavePeer(){
 }
 function hostCreate(solo,team=chosen,mega=megaMode,demo=false){
  leavePeer();isHost=true;G=newState();G.solo=solo;myId='host';
- G.demo=solo&&demo;G.cfg.mega=G.demo||mega;G.humans=[{id:myId,name:myName,team}];
+ G.cfg.timer=bidSeconds;G.demo=solo&&demo;G.cfg.mega=G.demo||mega;G.humans=[{id:myId,name:myName,team}];
  if(solo){G.code='SOLO';startAuction();return;}
  if(!window.Peer){err('Live rooms need an internet connection.');return;}
  function openRoom(){
@@ -771,6 +780,7 @@ function clientJoin(code,watch){
    if(!G){fail('Room closed. Check the code.');return;}
    if(G.phase==='done')return;
    if($('#sheet').open)$('#sheet').close();
+   $('.scouting')?.close();$('.voice-dialog')?.close();
    disconnected=true;
    UI.innerHTML='<div class="center"><div class="card"><h2>Connection lost</h2><p>Rejoin if the host still has the room open.</p><button class="btn" id="rejoin">Rejoin room</button><div id="err" role="status"></div><a href="./">Back home</a></div></div>';
    hudBuilt=false;lobbyEl=null;
@@ -964,11 +974,17 @@ function passLot(){
  if(G.deadline-now()>RIVAL_CLOSE_MS)resolveRivals();
  G.deadline=now();hostTick();
 }
-function simRest(){
+function nextTarget(){
+ return G.queue.findIndex((id,i)=>i>G.lotIdx&&watchlist.has(id));
+}
+function simRest(stopAt=-1){
  if(!isHost||!G.solo||G.phase!=='auction'||!G.paused)return;
+ if(stopAt!==-1&&(stopAt<=G.lotIdx||stopAt!==nextTarget()))return;
  const at=G.paused;G.paused=0;clearTimeout(nextLotT);stopAI();
  if(G.lot){if(G.deadline-at>RIVAL_CLOSE_MS)resolveRivals();settle();}
+ // Leave the selected lot to nextLot so it gets a fresh introduction and full clock.
  while(hasMarket()){
+  if(G.lotIdx+1===stopAt){nextLot();return;}
   G.lot=POOL[G.queue[++G.lotIdx]];G.bid=0;G.hi=null;G.aiBids=0;G.nb=0;G.log=[];
   scoutLot(G.lot);resolveRivals();settle();
  }
@@ -981,6 +997,18 @@ function myTeam(){return G?Object.keys(G.teams).find(k=>G.teams[k].owner===myId)
 function franchise(t,selected,owner){
  return `<button type="button" class="club" style="--club:${t.col}" data-t="${t.c}" aria-label="${esc(t.n)}" aria-pressed="${selected}" ${owner&&!selected?'disabled':''}>
   ${teamMark(t)}<b>${t.c}</b>${selected?icon('check'):''}${owner?`<small>${esc(owner)}</small>`:''}</button>`;
+}
+const clocks=[8,12,20];
+let bidSeconds=CFG0.timer;
+function clockPicker(){
+ return `<label class="clock-picker">${icon('clock')}<select id="speed" aria-label="Bid clock">
+ ${clocks.map(n=>`<option value="${n}" ${bidSeconds===n?'selected':''}>${n}s clock</option>`).join('')}</select></label>`;
+}
+function selectClock(event){
+ const seconds=Number(event.target.value);
+ if(!clocks.includes(seconds))return;
+ bidSeconds=seconds;
+ if(isHost&&G?.phase==='lobby'){G.cfg.timer=seconds;broadcast();}
 }
 function modes(mega){
  return `<div class="modes" role="group" aria-label="Auction format">
@@ -995,36 +1023,70 @@ function showHome(){
  UI.innerHTML=`<div class="home">
  <header><div class="wrap nav">${brand()}<nav>
  <button id="player-list" aria-label="Browse ${POOL.length} players">${icon('users')}Player pool</button>
- <button id="help" aria-label="How to play">${icon('book')}<span>How to play</span></button>${audioButton()}</nav></div></header>
+ <button id="help" aria-label="How to play">${icon('book')}<span>How to play</span></button>${audioButton()}
+ <button id="join-link" class="pill">Join room ${icon('arrow')}</button></nav></div></header>
  <section class="hero">
-  <div class="embers" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="left:${36+i*23%63}%;animation-delay:-${i*1.1}s;animation-duration:${6+i%6}s"></i>`).join('')}</div>
+  <div class="embers" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="left:${36+i*23%63}%;animation-delay:-${i*1.1}s;animation-duration:${6+i%6}s"></i>`).join('')}</div>
   <div class="wrap">
-   <div class="eyebrow"><i></i><span id="edition"></span></div>
+   <div class="eyebrow"><i></i>Season 2027</div>
    <h1>IPL <em>Auction</em></h1>
-   <p>Raise your paddle. Build a squad of 25.</p>
+   <div class="format">${modes(megaMode)}${clockPicker()}</div>
+   <p id="edition"></p>
    ${saved?`<button id="recover">${icon('play')}Resume ${saved.state.humans[0].team} · ${saved.state.demo?'Demo':saved.state.cfg.mega?'Mega auction':'2027 squads'} · Lot ${saved.state.lotIdx+1}</button>`:''}
-   <div class="actions"><button class="btn" id="so">${icon('play')}Play vs AI</button><button class="btn ghost" id="friends">${icon('users')}Play with friends</button></div>
-   <div class="quick-links"><button id="demo">${icon('clock')}Demo vs AI <span>· 10 lots</span></button><button id="join-link">Join room ${icon('arrow')}</button></div>
   </div>
  </section>
  <section class="pick wrap">
-  <div class="pick-title"><h2>Choose your franchise</h2>${modes(megaMode)}</div>
+  <div class="pick-title"><h2>Choose your franchise</h2><button id="demo">${icon('clock')}<b id="demo-label"></b> <span>· 10 lots</span>${icon('arrow')}</button></div>
   <div class="clubs"></div>
-  <div class="choice" aria-live="polite"></div>
+  <div class="launch">
+   <div class="choice" aria-live="polite"></div>
+   <div class="actions"><button class="btn" id="so">${icon('play')}Play vs AI</button><button class="btn ghost" id="friends">${icon('users')}Play with friends</button></div>
+  </div>
+ </section>
+ <section class="openers wrap">
+  <div class="pick-title"><h2>Opening lots</h2>
+  <div class="rail-nav"><button id="back-lots" class="square" aria-label="Previous lots">${icon('arrow')}</button>
+  <button id="more-lots" class="square" aria-label="Next lots">${icon('arrow')}</button>
+  <button id="all-lots">View all ${icon('arrow')}</button></div></div>
+  <div class="lot-rail"></div>
  </section>${foot}</div>`;
  function draw(){
   $('.clubs').innerHTML=TEAMS.map(t=>franchise(t,t.c===chosen)).join('');
-  $('.choice').innerHTML=description(chosen,megaMode);
-  $('#edition').textContent=megaMode?'Mega auction · 2027':'Season 2027';
+  $('.choice').innerHTML=teamMark(TM[chosen])+description(chosen,megaMode);
+  $('#demo-label').textContent=megaMode?'Demo vs AI':'Mega demo vs AI';
+  $('#edition').textContent=megaMode?'Start with ₹120 Cr. Build a squad of 25 from 479 players.':'Keep your retained squad. Bid on 295 shortlisted players.';
   for(const button of UI.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(megaMode===(button.dataset.mode==='draft')));
  }
- draw();
+ function drawLots(){
+  const order=megaMode?megaQueue():POOL.map(p=>p.id);
+  $('.lot-rail').innerHTML=order.slice(0,10).map((id,i)=>{
+   const p=POOL[id];
+   return `<article>${avatar(p,'sm')}<div><small>Lot ${i+1} · ${ROLEN[p.role]}</small><strong>${esc(p.name)}</strong><span>${fmt(p.base)}</span></div>${starButton(p)}</article>`;
+  }).join('');
+  $('.lot-rail').scrollLeft=0;
+ }
+ draw();drawLots();
+ $('#speed').onchange=selectClock;
  $('.clubs').onclick=e=>{
   const b=e.target.closest('[data-t]');if(!b||b.dataset.t===chosen)return;
   chosen=b.dataset.t;draw();$('[data-t="'+chosen+'"]').focus({preventScroll:true});tone(640,.07);
  };
- $('.modes').onclick=e=>{if(e.target.dataset.mode){megaMode=e.target.dataset.mode==='draft';draw();}};
- $('#player-list').onclick=openPlayerPool;
+ $('.modes').onclick=e=>{if(e.target.dataset.mode){megaMode=e.target.dataset.mode==='draft';draw();drawLots();}};
+ const rail=$('.lot-rail');
+ rail.onclick=toggleStar;
+ function arrows(){
+  $('#back-lots').disabled=rail.scrollLeft<1;
+  $('#more-lots').disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;
+ }
+ function slide(direction){
+  const step=rail.children[1].offsetLeft-rail.children[0].offsetLeft;
+  rail.scrollBy({left:direction*step*Math.max(1,Math.floor((rail.clientWidth+12)/step)),behavior:reduced()?'instant':'smooth'});
+ }
+ $('#back-lots').onclick=()=>slide(-1);
+ $('#more-lots').onclick=()=>slide(1);
+ rail.onscroll=arrows;
+ arrows();
+ $('#all-lots').onclick=$('#player-list').onclick=()=>openPlayerPool();
  $('#help').onclick=howToPlay;
  $('#vc').onclick=e=>openCommentary(e.currentTarget);
  if(saved)$('#recover').onclick=()=>resumeSolo(saved);
@@ -1044,7 +1106,9 @@ function howToPlay(){
  <p><b>2027 squads</b> starts with each franchise’s retained players and remaining purse. Bid on 295 shortlisted players.</p>
  <p><b>Mega auction</b> starts with an empty squad and ₹120 Cr. All 479 players are in play, with a game price of ₹2 Cr for retained stars.</p>
  <p>In <b>Demo vs AI</b>, face nine computer teams for ten marquee players. Continue with your purchases or start again. Invite friends with a room code to play together. The host picks the format. Each team can sign up to <b>25 players</b>, including eight overseas players.</p>
+ <p>Choose an 8, 12 or 20 second clock. A human bid resets the timer, up to three times the original window. Computer bids never extend it.</p>
  <p>Tap <b>Bid</b> or press <kbd>Space</kbd> to offer the displayed price. The highest bid at zero wins. In solo play, pass to let rivals settle a lot, or pause to simulate the remaining lots.</p>
+ <p>Use the star in <b>Player pool</b> to save targets on this device. In solo play, pause to simulate up to your next saved player. Rivals can still win the current lot. Opening the pool pauses solo bidding. In a live room the clock keeps running.</p>
  <p>These are simulated sales. <a href="credits.html">See data sources</a>.</p>`;
  document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
 }
@@ -1086,36 +1150,139 @@ function openCommentary(trigger){
  const style=$('#commentary-style',dlg),preview=$('#commentary-preview',dlg),toggle=$('#commentary-toggle',dlg);
  style.value=auctionAudio?.getProfile()||'matchday';
  function paint(){toggle.textContent=voiceOn?'Mute commentary':'Unmute commentary';$('#sounds').textContent=soundOn?'Mute effects':'Unmute effects';}
- $('#sounds',dlg).onclick=()=>{soundOn=!soundOn;auctionAudio?.setEffectsMuted(!soundOn);if(soundOn){ac();unlockVoice();}paint();};
+ $('#sounds',dlg).onclick=()=>{soundOn=!soundOn;remember("effects",soundOn);auctionAudio?.setEffectsMuted(!soundOn);if(soundOn){ac();unlockVoice();}paint();};
  style.onchange=()=>auctionAudio?.setProfile(style.value);
  preview.onclick=()=>{const selected=style.value;void auctionAudio?.unlock()?.then(()=>{if(dlg.open&&auctionAudio.getProfile()===selected){auctionAudio.stopSpeech();auctionAudio.bid('CSK',2.25);}});};
- toggle.onclick=()=>{voiceOn=!voiceOn;if(!voiceOn)auctionAudio?.stopSpeech();else unlockVoice();paint();};
+ toggle.onclick=()=>{voiceOn=!voiceOn;remember("speech",voiceOn);if(!voiceOn)auctionAudio?.stopSpeech();else unlockVoice();paint();};
  dlg.addEventListener('close',()=>{dlg.remove();trigger?.focus();},{once:true});paint();dlg.showModal();style.focus();
 }
-function openPlayerPool(){
- const dlg=el('dialog','player-pool');
+// Watchlists stay on this device. No scouting preferences travel with room state.
+const savedTargets=preference('targets-v4',[]);
+const watchlist=new Set(Array.isArray(savedTargets)?savedTargets.filter(id=>Number.isInteger(id)&&POOL[id]):[]);
+function starButton(p){
+ return `<button type="button" class="star" aria-label="Watch ${esc(p.name)}" aria-pressed="${watchlist.has(p.id)}" data-star="${p.id}">${icon('star')}</button>`;
+}
+function toggleStar(event){
+ const button=event.target.closest('[data-star]');if(!button)return;
+ const id=Number(button.dataset.star);
+ if(watchlist.has(id))watchlist.delete(id);else watchlist.add(id);
+ const stored=remember('targets-v4',[...watchlist]);
+ document.querySelectorAll('[data-star="'+id+'"]').forEach(b=>b.setAttribute('aria-pressed',String(watchlist.has(id))));
+ if(!stored){
+  const message='Storage unavailable. Watchlist changes last until you leave this page.';
+  if($('#pool-note'))$('#pool-note').textContent=message;else feed(message);
+ }
+ refreshTargets();
+}
+function exportLots(){
+ const sales=new Map(G.sold.map(x=>[x.p,x]));
+ const rows=[['Lot','Player','Role','Base (lakh)','Status','Team','Price (lakh)']];
+ G.queue.slice(0,G.offered).forEach((id,index)=>{
+  const p=POOL[id],sale=sales.get(id);
+  rows.push([index+1,p.name,ROLEN[p.role],Math.round(p.base*100),sale?'Sold':'Unsold',sale?.team||'',sale?Math.round(sale.amt*100):'']);
+ });
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const link=el('a');
+ link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+ link.download='ipl-2027-'+(G.demo?'demo':CF().mega?'mega':'squads')+'.csv';
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+
+let refreshPool=null;
+function openPlayerPool(history=false){
+ const live=G?.phase==='auction',autoPause=live&&G.solo&&!G.paused;
+ const opener=document.activeElement;
+ if(autoPause)togglePause();
+ const dlg=el('dialog','player-pool scouting');
  dlg.setAttribute('aria-labelledby','pool-title');
- dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">2027 AUCTION</div><h2 id="pool-title">Player pool</h2></div><form method="dialog"><button class="btn ghost" aria-label="Close player pool">Close</button></form></div>
- <div class="pool-search"><label for="pool-q">Find a player</label><input class="inp" id="pool-q" type="search" placeholder="Name or country" autocomplete="off"></div>
- <label class="pool-scope" for="pool-scope">List <select id="pool-scope"><option value="all">All players</option><option value="official">Official shortlist</option><option value="retained">Retained players</option></select></label>
- <p><span id="pool-count" aria-live="polite"></span> · <a href="${ROSTER_SOURCE}" target="_blank" rel="noopener">Official shortlist ↗</a> · <a href="${RETENTIONS_SOURCE}" target="_blank" rel="noopener">Retentions ↗</a></p>
- <ol class="pool-results" aria-label="Shortlisted players"></ol>
- <button class="btn ghost" id="pool-more" type="button">Show more players</button>`;
+ const order=G?G.queue:megaMode?megaQueue():POOL.slice(0,SHORTLIST_COUNT).map(p=>p.id);
+ const lots=new Map(order.map((id,i)=>[id,i+1]));
+ const pool=G?order.slice(0,history?G.offered:order.length).map(id=>POOL[id]):POOL;
+ const note=live?(G.solo?'Solo auction paused.':'Live room · The clock follows the host.'):'Star players to save them on this device.';
+ dlg.innerHTML=`<div class="pool-head"><div><div class="solo-kicker">2027 AUCTION</div><h2 id="pool-title">${history?'Lot history':'Player pool'}</h2></div><form method="dialog"><button class="square" aria-label="Close player pool">${icon('close')}</button></form></div>
+ <div class="pool-search"><input class="inp" aria-label="Find a player" id="pool-q" type="search" placeholder="Find a player" autocomplete="off">
+ <button class="pill" id="saved-only" aria-pressed="false">${icon('star')}<span>Watchlist</span></button></div>
+ <div class="filters">
+ <select aria-label="List" id="pool-scope"><option value="all">All players</option>
+ ${G?`${history?'':'<option value="next">Upcoming</option>'}<option value="sold">Sold</option><option value="unsold">Unsold</option>`:'<option value="official">Official shortlist</option><option value="retained">Retained players</option>'}</select>
+ <select aria-label="Role" id="role"><option value="">All roles</option>${Object.entries(ROLEN).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>
+ <select aria-label="Sort players" id="sort"><option value="lot">Lot order</option><option value="low">Base ↑</option><option value="high">Base ↓</option><option value="name">Name A–Z</option>${G?'<option value="price">Top sales</option>':''}</select>
+ </div>
+ <div class="pool-meta"><span id="pool-count" aria-live="polite"></span><button id="reset-pool">Reset</button></div>
+ <div id="pool-note">${note}</div>
+ <div class="matches"><ol class="pool-results" aria-label="Players"></ol>
+ <button class="btn ghost" id="pool-more" type="button">Show more players</button></div>`;
  document.body.append(dlg);
- const input=$('#pool-q',dlg),more=$('#pool-more',dlg),list=$('.pool-results',dlg);
- const scope=$('#pool-scope',dlg);
- let limit=24;
+ const input=$('#pool-q',dlg),more=$('#pool-more',dlg),list=$('.pool-results',dlg),scroll=$('.matches',dlg);
+ const scope=$('#pool-scope',dlg),role=$('#role',dlg),sort=$('#sort',dlg),saved=$('#saved-only',dlg);
+ let limit=24,onlySaved=false;
+ if(live)scope.value='next';
  function draw(){
   const q=input.value.toLowerCase().trim();
-  const universe=scope.value==='retained'?POOL.slice(SHORTLIST_COUNT):scope.value==='official'?POOL.slice(0,SHORTLIST_COUNT):POOL;
-  const items=universe.filter(p=>!q||`${p.name} ${p.cty} ${ROLEN[p.role]} ${p.franchise||''}`.toLowerCase().includes(q));
-  list.innerHTML=items.slice(0,limit).map(p=>`<li>${avatar(p,'sm','lazy')}<span><strong>${esc(p.name)}</strong><small>${p.retained?'Retained · '+p.franchise:esc(p.cty)+' · '+ROLEN[p.role]}</small></span><b>${p.retained?'Retained':fmt(p.base)}</b></li>`).join('');
+  const sales=new Map(G?.sold.map(x=>[x.p,x]));
+  const settled=id=>G&&lots.get(id)<=G.offered;
+  const universe=pool.filter(p=>{
+   switch(scope.value){
+    case 'official':return !p.retained;
+    case 'retained':return p.retained;
+    case 'next':return !settled(p.id)&&p.id!==G.lot?.id;
+    case 'sold':return sales.has(p.id);
+    case 'unsold':return settled(p.id)&&!sales.has(p.id);
+    default:return true;
+   }
+  });
+  const items=universe.filter(p=>{
+   const team=sales.get(p.id)?.team;
+   const terms=[p.name,p.cty,ROLEN[p.role],p.franchise,TM[p.franchise]?.n,team,TM[team]?.n];
+   return (!onlySaved||watchlist.has(p.id))&&(!role.value||p.role===role.value)&&terms.join(' ').toLowerCase().includes(q);
+  });
+  const price=p=>sales.get(p.id)?.amt||0;
+  const lot=p=>lots.get(p.id)??Infinity;
+  const compare={lot:(a,b)=>lot(a)-lot(b),low:(a,b)=>a.base-b.base,high:(a,b)=>b.base-a.base,
+   name:(a,b)=>a.name.localeCompare(b.name),price:(a,b)=>price(b)-price(a)};
+  items.sort(compare[sort.value]);
+  list.innerHTML=items.slice(0,limit).map(p=>{
+   const sale=sales.get(p.id),number=lots.get(p.id);
+   const label=number?'Lot '+number:'2027 squads';
+   const info=p.retained?'Retained · '+p.franchise:p.cty;
+   const status=sale?sale.team+' · Sold':settled(p.id)?'Unsold':G?.lot?.id===p.id?'Current lot':number?'Base':'Retained';
+   return `<li>${avatar(p,'sm','lazy')}<div><strong>${esc(p.name)}</strong><small>${label} · ${ROLEN[p.role]}</small><small>${esc(info)}</small></div><div class="quote"><small>${status}</small><b>${sale?fmt(sale.amt):number?fmt(p.base):'—'}</b></div>${starButton(p)}</li>`;
+  }).join('')||`<li class="no-match">${onlySaved&&!watchlist.size?'Star a player to start your watchlist.':'No players match these filters.'}</li>`;
   $('#pool-count',dlg).textContent=items.length+' of '+universe.length+' players';
+  saved.setAttribute('aria-pressed',String(onlySaved));
   more.hidden=items.length<=limit;
  }
- const reset=()=>{limit=24;draw();};input.addEventListener('input',reset);scope.addEventListener('change',reset);
- more.addEventListener('click',()=>{const before=limit;limit+=24;draw();const next=list.children[before];if(next){next.tabIndex=-1;next.focus();}});
- dlg.addEventListener('close',()=>{dlg.remove();$('#player-list')?.focus();},{once:true});
+ const reset=()=>{limit=24;scroll.scrollTop=0;draw();};
+ input.oninput=scope.onchange=role.onchange=sort.onchange=reset;
+ saved.onclick=()=>{onlySaved=!onlySaved;reset();};
+ $('#reset-pool').onclick=()=>{input.value=role.value='';sort.value='lot';scope.value='all';onlySaved=false;reset();};
+ list.onclick=e=>{
+  const button=e.target.closest('[data-star]');if(!button)return;
+  const index=[...list.children].indexOf(button.parentElement);
+  toggleStar(e);
+  if(onlySaved){
+   draw();
+   (list.children[index]?.querySelector('button')||list.lastElementChild?.querySelector('button')||saved).focus({preventScroll:true});
+  }
+ };
+ more.onclick=()=>{const before=limit;limit+=24;draw();list.children[before]?.querySelector('button')?.focus();};
+ let previous=G?.lotIdx+'-'+G?.offered;
+ refreshPool=()=>{
+  const key=G.lotIdx+'-'+G.offered;
+  if(key!==previous){
+   const focused=document.activeElement?.dataset.star;
+   previous=key;draw();
+   if(focused)(list.querySelector('[data-star="'+focused+'"]')||saved).focus({preventScroll:true});
+  }
+ };
+ dlg.onclose=()=>{
+  refreshPool=null;dlg.remove();
+  if(live&&G?.phase==='auction'&&G.solo&&G.paused){
+   if(autoPause)togglePause();
+   else{$('#pov')?.remove();paintPause();$('#plan')?.focus();return;}
+  }
+  opener?.focus({preventScroll:true});
+ };
  draw();dlg.showModal();input.focus();
 }
 function localName(){try{return esc(localStorage.getItem('ipl_name')||'');}catch(e){return '';}}
@@ -1124,7 +1291,7 @@ const qRoom=(()=>{try{return (new URLSearchParams(location.search).get('room')||
 let lobbyEl=null;
 function showLobby(){
  $('.room')?.close();
- if(!lobbyEl){UI.innerHTML='<div class="center"><section class="lobby card"></section></div>';lobbyEl=$('.lobby');}
+ if(!lobbyEl){window.scrollTo(0,0);UI.innerHTML='<div class="center"><section class="lobby card"></section></div>';lobbyEl=$('.lobby');}
  const me=G.humans.find(h=>h.id===myId)?.team;
  const ready=G.humans.every(h=>h.team)&&(G.cfg.ai||G.humans.length>=2);
  const players=G.humans.map(h=>`<li><span>${esc(h.name)}${h.id===myId?' (you)':''}${h.id==='host'?' · host':''}</span><b>${h.team||'Choosing…'}</b></li>`).join('');
@@ -1134,7 +1301,8 @@ function showLobby(){
  ${isHost?modes(G.cfg.mega):`<b>${G.cfg.mega?'Mega auction':'2027 squads'}</b>`}</div>
  ${amWatcher?'':`<div class="clubs">${TEAMS.map(t=>franchise(t,t.c===me,G.humans.find(h=>h.team===t.c)?.name)).join('')}</div>
  <div class="choice">${me?description(me,G.cfg.mega):'Pick an available team above'}</div>`}
- <div class="lbl">${G.humans.length} of 10 players · ${G.watch.length} watching</div>
+ <div class="room-rules"><div class="lbl">${G.humans.length} of 10 players · ${G.watch.length} watching</div>
+ ${isHost?clockPicker():`<small>${G.cfg.timer}s clock</small>`}</div>
  <ul class="players">${players}</ul>
  ${isHost?`<label class="fill"><input type="checkbox" id="fill" ${G.cfg.ai?'checked':''}> Fill open teams with computer bidders</label>
  <button class="btn" id="go" ${ready?'':'disabled'}>${ready?'Start auction':G.humans.some(h=>!h.team)?'Waiting for team picks':'Waiting for another player'}</button>`:'<p>Waiting for the host to start…</p>'}
@@ -1145,6 +1313,7 @@ function showLobby(){
   if(isHost&&e.target.dataset.mode){G.cfg.mega=e.target.dataset.mode==='draft';broadcast();}
  };
  if(isHost){
+  $('#speed').onchange=selectClock;
   $('#fill').onchange=e=>{G.cfg.ai=e.target.checked;broadcast();};
   $('#go').onclick=()=>{unlockVoice();startAuction();};
  }
@@ -1158,16 +1327,17 @@ function showLobby(){
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 let hudBuilt=false,lastTickSec=-1;
 function buildHUD(){
- $('.room')?.close();hudBuilt=true;lobbyEl=null;
+ window.scrollTo(0,0);$('.room')?.close();hudBuilt=true;lobbyEl=null;
  UI.innerHTML=`<div class="arena">
  <header><div class="wrap nav">${brand()}<div class="live"><i></i>${G.solo?(G.demo?'Demo vs AI':'Vs AI'):'Room '+G.code}</div>
- <nav><button id="tms">${icon('shield')}Teams</button>${audioButton()}
+ <nav><button id="scout" aria-label="Player pool" title="Player pool">${icon('star')}<span>Player pool</span></button><button id="tms">${icon('shield')}Teams</button>${audioButton()}
  ${isHost?`<button id="pz" class="square" aria-label="Pause" title="Pause">${icon('pause')}</button>`:''}</nav></div></header>
  <section class="wrap game">
   <div class="matchline"><div><strong>${CF().mega?'Mega auction':'2027 auction'}</strong><span id="lotn"></span></div><span id="upnext"></span></div>
+  <div class="progress" aria-hidden="true"><i></i></div>
   <div class="floor">
    <section class="stage">
-    <div class="stage-top"><span id="set"></span><span id="say"></span></div>
+    <div class="stage-top"><span id="set"></span><span id="saved-flag" hidden>★ Watchlist</span><span id="say"></span></div>
     <div id="pav"></div><div class="nameplate"><h1 id="pn"></h1><div id="pm"></div></div>
     <div id="facts"></div>
    </section>
@@ -1178,7 +1348,7 @@ function buildHUD(){
     <div class="leader" id="leader"></div>
     <div class="history"><div class="lbl">Bid history <span id="count"></span></div><ol id="bids"></ol></div>
     ${amWatcher?`<div class="wch"><div class="wlog" id="wl"></div><div class="row"><input class="inp" id="wi" maxlength="120" aria-label="Fan chat" placeholder="Cheer or comment…"><button class="btn" id="ws">Send</button></div></div>`
-    :`<div id="mp"></div><div class="bid-actions"><button id="bb" class="btn" disabled>Get ready</button>${G.solo?'<button class="btn ghost" id="pass" title="Let the other teams settle this lot">Pass</button>':''}</div>`}
+    :`<div id="mp"></div><div id="balance"></div><div class="bid-actions"><button id="bb" class="btn" disabled>Get ready</button>${G.solo?'<button class="btn ghost" id="pass" title="Let the other teams settle this lot">Pass</button>':''}</div>`}
    </section>
   </div>
   <div class="comment"><span>${icon('mic')}Auctioneer</span><div id="cm" aria-live="polite"></div></div>
@@ -1202,6 +1372,7 @@ function buildHUD(){
   };
   if(G.solo)$('#pass').onclick=passLot;
  }
+ $('#scout').onclick=()=>openPlayerPool();
  $('#tms').onclick=()=>openTeams(myTeam());
  $('#strip').onclick=e=>{const b=e.target.closest('[data-roster]');if(b)openTeams(b.dataset.roster);};
  $('#vc').onclick=e=>openCommentary(e.currentTarget);
@@ -1221,8 +1392,13 @@ function paintStage(p){
  $('#set').textContent=CF().mega?(G.lotIdx<MARQUEE.length?'Marquee set':ROLEN[p.role]+' set'):'Set '+(p.set+1)+' / '+p.setCode;
  const facts=[['Base price',fmt(p.base)],[p.retained?'2027 list':'IPL matches',p.retained?p.franchise:p.iplApps],['Status',CF().mega&&G.lotIdx<MARQUEE.length?'Marquee':p.status]];
  $('#facts').innerHTML=facts.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+ refreshTargets();
+}
+function refreshTargets(){
+ if(!hudBuilt)return;
+ $('#saved-flag').hidden=!watchlist.has(G.queue[G.lotIdx]);
  const next=POOL[G.queue[G.lotIdx+1]];
- $('#upnext').textContent=next?'Up next · '+next.name:'Final lot';
+ $('#upnext').textContent=next?'Up next · '+(watchlist.has(next.id)?'★ ':'')+next.name:'Final lot';
  if(next&&photo(next)){const preload=new Image();preload.src=photo(next);}
 }
 function paintDesk(me){
@@ -1241,6 +1417,10 @@ function paintDesk(me){
  }
  if(me){
   const tm=G.teams[me];
+  const offer=p?(G.hi===me?G.bid:nextAmt()):0;
+  const balance=$('#balance');
+  balance.hidden=!p||G.paused||(G.hi!==me&&!canBuy(me,p,offer));
+  balance.textContent='If you win at '+fmt(offer)+' · '+fmt(tm.purse-offer)+' left';
   $('#mp').innerHTML=`<span><strong>${me}</strong> · ${fmt(tm.purse)}</span><span>Squad <b>${sizeOf(tm)}/${CF().squad}</b></span><span>Overseas <b>${tm.os}/${CF().os}</b></span>`;
  }
  setBidButton();
@@ -1269,16 +1449,34 @@ function paintPause(){
  if(pz)pz.disabled=!G.lot||!!G.paused;
  if(!G.paused){$('#pov')?.remove();return;}
  if($('#pov'))return;
+ const target=G.solo?nextTarget():-1;
  const cover=el('div','pause-overlay',`<section class="card"><div class="lbl">Lot ${G.lotIdx+1}</div><h2>Auction paused</h2>
  ${isHost?'<button class="btn" id="resume">Resume</button>':'<p>Waiting for the host to resume…</p>'}
- ${G.solo?'<button class="btn ghost" id="sim">Simulate remaining lots</button>':''}</section>`);
+ ${G.solo?`
+ <button class="btn ghost" id="plan">Manage watchlist</button>
+ ${target>=0?`<button class="btn ghost" id="skip">Skip to ${esc(POOL[G.queue[target]].name)} · Lot ${target+1}</button>`:''}
+ <button class="btn ghost" id="sim">Simulate remaining lots</button>
+ <button class="save-exit" id="save-exit">Save &amp; exit</button><div id="save-status" role="status"></div>`:''}</section>`);
  cover.id='pov';UI.append(cover);$('.arena').inert=true;
  if(isHost){$('#resume').onclick=togglePause;$('#resume').focus();}
- if(G.solo)$('#sim').onclick=e=>{
-  const b=e.currentTarget;
-  if(b.dataset.confirm){simRest();return;}
-  b.dataset.confirm='true';b.textContent='Confirm and see results';
+ if(!G.solo)return;
+ $('#plan').onclick=()=>openPlayerPool();
+ $('#save-exit').onclick=()=>{
+  if(saveSolo())location.href=location.href.split(/[?#]/)[0];
+  else $('#save-status').textContent='Storage unavailable. Keep this tab open to continue.';
  };
+ for(const b of cover.querySelectorAll('#sim,#skip')){
+  b.onclick=()=>{
+   const skip=b.id==='skip';
+   if(b.dataset.confirm){auctionAudio?.stopSpeech();simRest(skip?target:-1);return;}
+   for(const other of cover.querySelectorAll('[data-confirm]')){
+    other.textContent=other.dataset.confirm;delete other.dataset.confirm;
+   }
+   b.dataset.confirm=b.textContent;
+   const count=target-G.lotIdx;
+   b.textContent=skip?'Confirm simulation of '+count+(count===1?' lot':' lots'):'Confirm and see results';
+  };
+ }
 }
 function render(){
  if(!G)return;
@@ -1290,6 +1488,9 @@ function render(){
  }
  const me=myTeam();
  $('.arena').inert=!!G.paused;
+ $('.progress i').style.width=(G.offered/G.queue.length*100)+'%';
+ $('#scout').disabled=G.solo&&!G.lot;
+ refreshPool?.();
  $('#lotn').textContent='Lot '+(G.lotIdx+1)+'/'+G.queue.length;
  paintStage(G.lot||POOL[G.queue[G.lotIdx]]);paintDesk(me);paintTeams(me);paintPause();handleEv();
 }
@@ -1405,9 +1606,13 @@ function paintRoster(){
  const tm=G.teams[t.c],spend=r2(tm.startPurse-tm.purse),own=G.humans.find(h=>h.id===tm.owner);
  sh.querySelectorAll('[data-team]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.team===t.c)));
  const people=[...tm.squad].reverse().concat(tm.kept.map(p=>({p})));
+ const roles=Object.entries(ROLEN).map(([role,label])=>{
+  const count=people.filter(s=>POOL[s.p].role===role).length;
+  return `<div><b>${count}</b>${label}</div>`;
+ }).join('');
  const markup=`<div class="roster-summary"><h4>${t.n}</h4>
  <p>${own?esc(own.name)+(own.left?' (away)':''):'Computer'} · ${sizeOf(tm)}/${CF().squad} players · ${tm.os}/${CF().os} overseas</p>
- <div><strong>${fmt(tm.purse)}</strong> remaining · ${fmt(spend)} spent at auction</div></div>
+ <div><strong>${fmt(tm.purse)}</strong> remaining · ${fmt(spend)} spent at auction</div><div class="roles">${roles}</div></div>
  ${!tm.squad.length?'<p class="roster-empty">No signings yet.</p>':''}
  <ol class="roster-list">${people.map(s=>{
   const p=POOL[s.p];return `<li class="${s.amt?'roster-signing':'retention'}">${avatar(p,'sm','lazy')}<span><strong>${esc(p.name)}</strong><small>${ROLEN[p.role]} · ${p.cty}</small></span><b>${s.amt?fmt(s.amt):'Retained'}</b></li>`;
@@ -1421,7 +1626,8 @@ function continueMega(){
  nextLot();tickT=setInterval(hostTick,100);
 }
 function showResults(){
- if(resShown)return;resShown=true;hudBuilt=false;
+ if(resShown)return;resShown=true;hudBuilt=false;window.scrollTo(0,0);
+ $('.scouting')?.close();$('.voice-dialog')?.close();
  if($('#sheet').open)$('#sheet').close();$('.room')?.close();
  const me=myTeam(),top=[...G.sold].sort((a,b)=>b.amt-a.amt)[0];
  const field=TEAMS.filter(t=>!G.teams[t.c].off).sort((a,b)=>Number(b.c===me)-Number(a.c===me));
@@ -1430,9 +1636,12 @@ function showResults(){
  ${G.demo?'<button class="btn" id="continue">Continue mega auction</button><p>Keep your squad and purse for the next set.</p>':''}
  <p>${G.sold.length} sold · ${G.offered-G.sold.length} unsold · ${G.queue.length-G.offered} unoffered</p>
  ${top?`<div class="record">${avatar(POOL[top.p],'sm')}<div><small>Highest bid · ${top.team}</small><strong>${esc(POOL[top.p].name)}</strong></div><b>${fmt(top.amt)}</b></div>`:''}
+ <div class="row recap-actions"><button class="btn ghost" id="ledger">${icon('book')}Lot history</button><button class="btn ghost" id="export">${icon('download')}Save CSV</button></div>
  <div class="results-row lbl"><span>View squad</span><span>Players</span><span>Purse left</span></div>
  ${field.map(t=>`<button class="results-row" data-team="${t.c}"><span>${teamMark(t)}${t.c}${t.c===me?' · You':''}</span><b>${sizeOf(G.teams[t.c])}/25</b><span>${fmt(G.teams[t.c].purse)} ${icon('arrow')}</span></button>`).join('')}
  <a href="./" class="btn">Play again</a></div></div>`;
+ $('#ledger').onclick=()=>openPlayerPool(true);
+ $('#export').onclick=exportLots;
  if(G.demo)$('#continue').onclick=continueMega;
  $('.results').onclick=e=>{const b=e.target.closest('[data-team]');if(b)openTeams(b.dataset.team);};
  auctionAudio?.stopSpeech();SND.gavel();
