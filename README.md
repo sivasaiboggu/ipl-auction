@@ -4,7 +4,7 @@ Every year we'd watch the IPL auction and argue about who overpaid for whom. So 
 
 It runs in the browser. Nobody signs up. One person creates a room, everyone else joins with the code, and that's it.
 
-**Play it here → [paddleroom.pages.dev](https://paddleroom.pages.dev)**
+**Play it here → [iplauction-51v.pages.dev](https://iplauction-51v.pages.dev)**
 
 ---
 
