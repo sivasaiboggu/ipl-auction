@@ -1,0 +1,59 @@
+# IPL Mini Auction
+
+Every year we'd watch the IPL auction and argue about who overpaid for whom. So I built a small version we could actually play: you and your friends each take a franchise, a player comes up, and you bid against each other until the hammer drops.
+
+It runs in the browser. Nobody signs up. One person creates a room, everyone else joins with the code, and that's it.
+
+**Play it here → [iplmini.netlify.app](https://iplmini.netlify.app)**
+
+---
+
+## How a game goes
+
+1. Open the site, type your name and tap **Create a live room**.
+2. Pick the rules: purse per team, squad size, overseas limit and how long each bid lasts.
+3. Send the room code (or the invite link) to your friends. They tap **Join & bid** and pick a team.
+4. Hit start. Each player gets a quick intro, then bidding opens.
+5. Every bid resets the clock. When it runs out, the player goes to the highest bidder.
+6. At the end you get every squad side by side, so the arguing can begin.
+
+Friends who just want to follow along can tap **Watch**. Watchers see every bid as it happens and get their own fan chat and reactions, which players can't see.
+
+## What's in it
+
+- Live rooms for up to 10 teams, synced peer-to-peer
+- Empty franchises can be left out or filled with computer bidders
+- An auctioneer who calls the bids out loud, plus a live commentary line
+- Player intro cards, a rolling bid counter and a SOLD reveal in the winning team's colours
+- A small 3D auction hall in the background
+- Pause, rejoin if your phone drops, and a solo mode for practice
+
+## Running it yourself
+
+It's plain HTML and JavaScript with no build step. Serve the folder with anything:
+
+```bash
+python3 -m http.server 8080
+```
+
+Then open `http://localhost:8080`.
+
+One thing to know: the room lives in the host's browser. If the host closes the tab, the room ends for everyone, so the host should keep their screen on.
+
+## How it's put together
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The page that loads everything |
+| `game.js` | The whole game: rooms, bidding, UI and the 3D hall |
+| `three.min.js` | three.js, for the 3D scene |
+| `peerjs.min.js` | PeerJS, for connecting players without a server |
+| `img/` | Player photos |
+
+Players connect directly to the host over WebRTC. PeerJS's public broker only helps them find each other; it doesn't see the game.
+
+## Credits
+
+Player photos are from Wikimedia Commons and used under their Creative Commons licences. Players without a free photo show their initials.
+
+This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
