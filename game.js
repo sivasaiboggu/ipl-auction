@@ -74,6 +74,8 @@ const inits=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
 const IMGC={};function loadImg(p,cb){const u=photo(p);if(!u)return cb(null);if(IMGC[u])return IMGC[u].complete?cb(IMGC[u]):IMGC[u].addEventListener('load',()=>cb(IMGC[u]));const i=new Image();IMGC[u]=i;i.onload=()=>cb(i);i.onerror=()=>cb(null);i.src=u;}
 function avatar(p,cls){const u=photo(p);return u?`<div class="av ${cls||''}"><img src="${u}" alt=""></div>`:`<div class="av mono ${cls||''}"><span>${inits(p.name)}</span></div>`;}
 const CFG0={purse:50,squad:8,os:3,timer:12,ai:false};
+const QUICK_SOLO={team:'CSK',purse:25,squad:5,os:2,timer:8};
+const QUICK_NAMES=['Cameron Green','Venkatesh Iyer','Prithvi Shaw','David Miller','Jonny Bairstow','Akash Deep','Umesh Yadav','Karn Sharma'];
 const CF=()=>(G&&G.cfg)||CFG0;
 
 /* ---------- STYLE ---------- */
@@ -410,14 +412,23 @@ function newState(){return{phase:'lobby',humans:[],teams:Object.fromEntries(TEAM
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 function now(){return Date.now()+timeOff;}
 function broadcast(){if(!isHost)return;const {val,...publicState}=G;const m={t:'state',s:publicState,now:Date.now()};conns.forEach(c=>{try{c.open&&c.send(m);}catch(e){}});render();}
-function hostCreate(solo){
+function hostCreate(solo,quick=false){
+ if(solo&&peer){const previous=peer;peer=null;previous.destroy();}
+ if(solo){hostConn=null;conns=[];roomCode='';amWatcher=false;timeOff=0;}
  isHost=true;G=newState();G.solo=!!solo;myId='host';
- if(solo){G.cfg.ai=true;G.code='SOLO';G.humans=[{id:myId,name:myName,team:null}];showLobby();return;}
+ if(solo){
+  G.quick=quick;G.code='SOLO';G.cfg.ai=true;
+  if(quick)Object.assign(G.cfg,{purse:QUICK_SOLO.purse,squad:QUICK_SOLO.squad,os:QUICK_SOLO.os,timer:QUICK_SOLO.timer});
+  G.humans=[{id:myId,name:myName,team:quick?QUICK_SOLO.team:null}];
+  if(quick)startAuction();else showLobby();
+  return;
+ }
  if(!window.Peer){err('Live rooms need internet. Try Solo.');return;}
  const tryOpen=()=>{roomCode=genCode();peer=new Peer(PFX+roomCode);
-  peer.on('open',()=>{G.code=roomCode;G.humans=[{id:myId,name:myName,team:null}];showLobby();});
-  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryOpen();}else if(G.phase==='lobby'&&!G.code)err('Could not create room ('+e.type+'). Check your connection.');});
-  peer.on('connection',c=>{c.on('open',()=>{conns.push(c);});c.on('data',d=>onHostMsg(c,d));c.on('close',()=>{conns=conns.filter(x=>x!==c);if(G.watch&&G.watch.some(w=>w.id===c.peer)){G.watch=G.watch.filter(w=>w.id!==c.peer);broadcast();return;}const h=G.humans.find(h=>h.id===c.peer);if(h){if(G.phase==='lobby'){G.humans=G.humans.filter(x=>x!==h);}else{h.left=true;if(h.team){G.teams[h.team].owner=null;feed(esc(h.name)+' left');} }broadcast();}});});
+  const host=peer;
+  peer.on('open',()=>{if(peer!==host)return;G.code=roomCode;G.humans=[{id:myId,name:myName,team:null}];showLobby();});
+  peer.on('error',e=>{if(peer!==host)return;if(e.type==='unavailable-id'){peer.destroy();tryOpen();}else if(G.phase==='lobby'&&!G.code)err('Could not create room ('+e.type+'). Check your connection.');});
+  peer.on('connection',c=>{if(peer!==host){c.close();return;}c.on('open',()=>{if(peer===host)conns.push(c);});c.on('data',d=>{if(peer===host)onHostMsg(c,d);});c.on('close',()=>{if(peer!==host)return;conns=conns.filter(x=>x!==c);if(G.watch&&G.watch.some(w=>w.id===c.peer)){G.watch=G.watch.filter(w=>w.id!==c.peer);broadcast();return;}const h=G.humans.find(h=>h.id===c.peer);if(h){if(G.phase==='lobby'){G.humans=G.humans.filter(x=>x!==h);}else{h.left=true;if(h.team){G.teams[h.team].owner=null;feed(esc(h.name)+' left');} }broadcast();}});});
  };tryOpen();
 }
 function watchConns(){const ids=new Set((G.watch||[]).map(w=>w.id));return conns.filter(c=>ids.has(c.peer));}
@@ -439,12 +450,13 @@ function onHostMsg(c,d){
 function clientJoin(code,watch){amWatcher=!!watch;
  if(!window.Peer){err('Live rooms need internet.');return;}
  roomCode=code.toUpperCase().trim();peer=new Peer();
- peer.on('open',id=>{myId=id;hostConn=peer.connect(PFX+roomCode,{reliable:true});
-  const to=setTimeout(()=>err('Room '+roomCode+' not found. Check the code.'),9000);
-  hostConn.on('open',()=>{clearTimeout(to);hostConn.send({t:'join',name:myName,watch:amWatcher});});
-  hostConn.on('data',d=>{if(d.t==='react'){showReact(d.e,d.team);return;}if(d.t==='wreact'){showReact(d.e,'');return;}if(d.t==='wchat'){wchat.push(d);wchat=wchat.slice(-30);drawChat();return;}if(d.t==='state'){timeOff=d.now-Date.now();G=d.s;if(G.phase==='lobby')showLobby();else render();}else if(d.t==='nojoin')err(d.why);});
-  hostConn.on('close',()=>{toast('HOST LEFT','#ff7b7b','Room closed');});});
- peer.on('error',e=>{err(e.type==='peer-unavailable'?'Room '+roomCode+' not found.':'Connection error: '+e.type);});
+ const client=peer;
+ peer.on('open',id=>{if(peer!==client)return;myId=id;hostConn=client.connect(PFX+roomCode,{reliable:true});
+  const to=setTimeout(()=>{if(peer===client)err('Room '+roomCode+' not found. Check the code.');},9000);
+  hostConn.on('open',()=>{clearTimeout(to);if(peer!==client)return;hostConn.send({t:'join',name:myName,watch:amWatcher});});
+  hostConn.on('data',d=>{if(peer!==client)return;if(d.t==='react'){showReact(d.e,d.team);return;}if(d.t==='wreact'){showReact(d.e,'');return;}if(d.t==='wchat'){wchat.push(d);wchat=wchat.slice(-30);drawChat();return;}if(d.t==='state'){timeOff=d.now-Date.now();G=d.s;if(G.phase==='lobby')showLobby();else render();}else if(d.t==='nojoin')err(d.why);});
+  hostConn.on('close',()=>{if(peer!==client)return;toast('HOST LEFT','#ff7b7b','Room closed');});});
+ peer.on('error',e=>{if(peer!==client)return;err(e.type==='peer-unavailable'?'Room '+roomCode+' not found.':'Connection error: '+e.type);});
 }
 function send(m){if(isHost){if(m.t==='pick')pickTeam(myId,m.team);else if(m.t==='bid')placeBid(myId,m);else if(m.t==='react')relayReact(m.e,myId);}else if(hostConn&&hostConn.open)hostConn.send(m);}
 const REACTS=['🔥','😱','😂','👏','💸','🤯'];
@@ -489,7 +501,7 @@ function startAuction(){
  TEAMS.forEach(t=>{const tm=G.teams[t.c];tm.purse=G.cfg.purse;tm.squad=[];tm.os=0;tm.owner=null;tm.need=pickNeeds();tm.off=!G.cfg.ai;});
  G.humans.forEach(h=>{if(h.team){G.teams[h.team].owner=h.id;G.teams[h.team].off=false;}});
  const q=[];for(let s=0;s<6;s++){const ps=POOL.filter(p=>p.set===s).map(p=>p.id);for(let i=ps.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ps[i],ps[j]]=[ps[j],ps[i]];}q.push(...ps);}
- G.queue=q;G.lotIdx=-1;G.sold=[];G.log=[];nextLot();
+ G.queue=G.quick?QUICK_NAMES.map(name=>POOL.find(p=>p.name===name&&photo(p))).filter(Boolean).map(p=>p.id):q;G.lotIdx=-1;G.sold=[];G.log=[];nextLot();
  clearInterval(tickT);tickT=setInterval(hostTick,250);
 }
 function pickNeeds(){const r=['Bat','AR','WK','Pace','Spin'];return r.filter(()=>Math.random()<.55);}
@@ -578,23 +590,30 @@ function showHome(){
  s.innerHTML=`<div class="hwrap">
  <div class="brand">IPL AUCTION SIMULATOR</div>
  <h1 class="hero">Paddle<span class="rot">Room</span></h1>
- <p class="lede">Pick a franchise. Build your squad. Live rooms for up to 10 players.</p>
+ <p class="lede">Raise your paddle. Build your squad. Run an auction solo or fill the room with friends.</p>
  </div>
  <div class="marq" role="img" aria-label="${teams}"><div class="mtrack" aria-hidden="true"><div class="mgroup">${tiles}</div><div class="mgroup">${tiles}</div></div></div>
  <div class="hwrap">
- <div class="card">
- <label class="fl" for="nm">Your name</label><input class="inp" id="nm" maxlength="16" placeholder="e.g. Arjun" value="${localName()}">
+ <section class="card solo-card" aria-labelledby="solo-title">
+ <div class="solo-kicker">PLAY NOW · NO SIGN-UP</div>
+ <h2 id="solo-title">Solo vs AI</h2>
+ <p>Take the Chennai Super Kings paddle and bid against nine computer franchises. It’s the same auction hall, with eight featured players.</p>
+ <ul class="solo-facts" aria-label="Quick auction rules"><li>8 lots</li><li>₹25 Cr purse</li><li>8-second bid clock</li></ul>
+ <button type="button" class="btn" id="so">Play Solo vs AI</button>
+ <button type="button" class="lnk" id="solo-custom">Choose team and rules</button></section>
+ <section class="card room-card" aria-labelledby="room-title"><h2 id="room-title">Play with friends</h2>
+ <label class="fl" for="nm">Your display name <span>(optional)</span></label><input class="inp" id="nm" maxlength="16" placeholder="e.g. Arjun" value="${localName()}">
  <button class="btn" id="cr">Create a live room</button>
  <div class="or">have a code?</div>
  <input class="inp codein" id="cd" maxlength="5" value="${qRoom}" placeholder="ROOM CODE">
  <div class="row"><button class="btn ghost" id="jn">Join & bid</button><button class="btn ghost" id="wt">Watch</button></div>
- <button class="lnk" id="so">Practice solo</button>
- <div class="err" id="err"></div></div>
+ <div class="err" id="err" role="status"></div></section>
  <div class="foot">A game inspired by the IPL auction. Not affiliated with the IPL or BCCI.<br>Player photos: Wikimedia Commons (CC BY-SA).</div></div>`;
  document.body.appendChild(s);
  const nm=()=>{myName=($('#nm').value||'').trim()||'Player';saveName(myName);unlockVoice();return true;};
  $('#cr').onclick=()=>{ac();nm();$('#err').textContent='Creating room…';hostCreate(false);};
- $('#so').onclick=()=>{ac();nm();hostCreate(true);};
+ $('#so').onclick=()=>{myName='You';ac();unlockVoice();hostCreate(true,true);};
+ $('#solo-custom').onclick=()=>{myName='You';ac();unlockVoice();hostCreate(true);};
  $('#wt').onclick=()=>{ac();nm();const c=$('#cd').value;if(c.length<5){err('Enter the 5-letter code to watch');return;}$('#err').textContent='Opening the gallery…';clientJoin(c,true);};
  $('#jn').onclick=()=>{ac();nm();const c=$('#cd').value;if(c.length<5){err('Enter the 5-letter code');return;}$('#err').textContent='Joining '+c.toUpperCase()+'…';clientJoin(c);};
 }
@@ -612,7 +631,7 @@ function showLobby(){
  const cfg=G.cfg,canStart=allPicked&&(cfg.ai||picked>=2);
  const seg=(k,vals,lab)=>`<div class="seg" data-k="${k}">${vals.map(v=>`<button data-v="${v}" class="${cfg[k]===v?'on':''}" ${isHost?'':'disabled'}>${lab?lab(v):v}</button>`).join('')}</div>`;
  lobbyEl.innerHTML=`<div class="card">
- ${G.solo?'<div class="lbl" style="text-align:center">Practice room</div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
+ ${G.solo?'<div class="solo-setup"><button type="button" class="lnk" id="solo-back">Back to modes</button><div><div class="lbl">Choose your settings</div><h2>Solo vs AI</h2></div><p class="mut">Pick your franchise and run the full auction against nine computer teams.</p></div>':`<div class="lbl" style="text-align:center">Room code</div><div class="code">${G.code}</div><button class="btn ghost" id="shr" style="padding:10px;font-size:13px">Share invite</button><div class="mut" style="text-align:center;margin-top:8px">${G.humans.length}/10 players · ${G.watch.length} watching</div>`}
  <div class="lbl" style="margin-top:16px">Rules ${isHost?'':'(set by host)'}</div>
  <div class="opts">
   <div class="opt" style="grid-column:1/-1"><label>Purse · same for every team</label>${seg('purse',[25,50,90,120],v=>'₹'+v)}</div>
@@ -629,6 +648,7 @@ function showLobby(){
  lobbyEl.scrollTop=sc;
  lobbyEl.querySelectorAll('.tc').forEach(d=>d.onclick=()=>{ac();send({t:'pick',team:d.dataset.t});tone(660,.08,'triangle',.1);});
  if(isHost)lobbyEl.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=g.dataset.k;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:+v;G.cfg[k]=v;tone(520,.05,'triangle',.08);broadcast();}));
+ const back=$('#solo-back',lobbyEl);if(back)back.onclick=()=>{lobbyEl.remove();lobbyEl=null;G=null;showHome();$('#solo-custom').focus();};
  const go=$('#go',lobbyEl);if(go)go.onclick=()=>{ac();unlockVoice();startAuction();};
  const sh=$('#shr',lobbyEl);if(sh)sh.onclick=()=>{const txt=`Join my PaddleRoom auction! Room code: ${G.code}`;const url=(location.protocol.startsWith('http')&&!/hark/.test(location.host))?location.origin+location.pathname+'?room='+G.code:'';
   if(navigator.share)navigator.share({title:'PaddleRoom',text:txt,url:url||undefined}).catch(()=>{});else{try{navigator.clipboard.writeText(txt+(url?' '+url:''));sh.textContent='Copied!';}catch(e){sh.textContent='Code: '+G.code;}}};
@@ -637,7 +657,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 let hudBuilt=false;
 function buildHUD(){
  hudBuilt=true;document.querySelectorAll('.scr').forEach(x=>x.remove());lobbyEl=null;
- UI.innerHTML=`<div class="top"><div class="pill"><span class="dot"></span>LIVE ${G.solo?'':'· '+G.code}</div><div class="pill" id="wc">👀 0</div><div class="pill" id="lotn">Lot 1/${POOL.length}</div><div class="row" style="flex:none;gap:6px"><button class="pill" id="vc" aria-pressed="true" title="Turn auctioneer voice on or off">Voice</button><button class="pill" id="snd" aria-pressed="true" title="Turn sound effects on or off">Sound</button><button class="pill" id="tms" style="cursor:pointer">Teams</button></div></div>
+ UI.innerHTML=`<div class="top"><div class="pill"><span class="dot"></span>${G.solo?'SOLO vs AI':'LIVE · '+G.code}</div><div class="pill" id="wc">👀 0</div><div class="pill" id="lotn">Lot 1/${G.queue.length||POOL.length}</div><div class="row" style="flex:none;gap:6px"><button class="pill" id="vc" aria-pressed="true" title="Turn auctioneer voice on or off">Voice</button><button class="pill" id="snd" aria-pressed="true" title="Turn sound effects on or off">Sound</button><button class="pill" id="tms" style="cursor:pointer">Teams</button></div></div>
  <div class="auc" id="say"></div><div class="comm"><span class="mic">LIVE</span><span class="t" id="cm" aria-live="polite">—</span></div><div class="mid"></div>
  <div class="bidbox"><div class="pinfo"><div id="pav"></div><div style="flex:1;min-width:0"><div class="pname" id="pn">—</div><div class="pmeta" id="pm"></div></div>
  <div class="ring"><svg width="58" height="58"><circle cx="29" cy="29" r="25" stroke="rgba(255,255,255,.1)" stroke-width="5" fill="none"/><circle id="rg" cx="29" cy="29" r="25" stroke="#E9C46A" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="0"/></svg><b id="cd">10</b></div></div>
@@ -674,7 +694,7 @@ function render(){
  handleEv();
  const p=G.lot,me=myTeam();
  $('#say').textContent=G.say||'';const wc=$('#wc');if(wc){wc.textContent='👀 '+(G.watch||[]).length;wc.style.display=(G.watch||[]).length?'':'none';}
- $('#lotn').textContent='Lot '+Math.min(G.lotIdx+1,POOL.length)+'/'+POOL.length;
+ const total=G.queue.length||POOL.length;$('#lotn').textContent='Lot '+Math.min(G.lotIdx+1,total)+'/'+total;
  if(p&&$('#pav').dataset.p!=p.id){$('#pav').dataset.p=p.id;$('#pav').innerHTML=avatar(p,'sm');}
  if(p){$('#pn').textContent=p.name;$('#pm').textContent=ROLEN[p.role]+' · '+p.cty+(p.os?' · Overseas':'')+' · Base '+fmt(p.base);}
  const hb=$('#hb'),am=$('#am');
@@ -709,7 +729,7 @@ function uiLoop(){
  cd.textContent=Math.ceil(shown);rg.style.strokeDashoffset=157*(1-shown/CF().timer);
  rg.style.stroke=shown<3?'#ff5a5a':shown<6?'#ffb347':'#E9C46A';
  const sec=Math.ceil(shown);if(sec!==lastTickSec){lastTickSec=sec;if(sec<=3&&sec>0){SND.tick();}
-  if(G.hi){if(sec===3){say('Going once…');speak('Going once');}if(sec===2){say('Going twice…');speak('Going twice');}}}
+  if(G.hi){if(sec===3){say('Going once…');speak('Going once.','count');}if(sec===2){say('Going twice…');speak('Going twice.','count');}}}
 }
 function say(t){const s=$('#say');if(s){s.textContent=t;}}
 function handleEv(){
@@ -718,18 +738,18 @@ function handleEv(){
  else if(e.kind==='pause'){comm(e.on?'The auctioneer calls a short break.':'And we are back. Paddles up!',true);}
  else if(e.kind==='bid'){SND.bid();const pd=paddles[e.team];if(pd)pd.userData.base=.9;const am=$('#am');if(am){am.classList.remove('pop');void am.offsetWidth;am.classList.add('pop');}feed(`<span class="chip" style="background:${TM[e.team].col};color:${TM[e.team].fg}">${e.team}</span>${fmt(e.amt)}`);const L=lineBid(e);comm(L.t,false,L.say);}
  else if(e.kind==='sold'){SND.gavel();gavelT=1;shake=.35;burst(TM[e.team].col);const p=POOL[e.p];drawCard(p,e.amt);const me=myTeam();
-  comm(lineSold(e),true);soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
- else if(e.kind==='unsold'){SND.unsold();toast('UNSOLD','#ff6b6b',POOL[e.p].name);comm(pick([`No paddles go up. ${POOL[e.p].name} goes unsold.`,`Silence in the hall. ${POOL[e.p].name} is unsold at ${words(POOL[e.p].base)}.`]),true);flash('#ff2d2d');}
+  comm(lineSold(e),true,null,'outcome');soldCard(p,e.team,e.amt);flash(TM[e.team].col);if(e.team===me&&navigator.vibrate)navigator.vibrate([40,40,120]);}
+ else if(e.kind==='unsold'){SND.unsold();toast('UNSOLD','#ff6b6b',POOL[e.p].name);comm(pick([`No paddles go up. ${POOL[e.p].name} goes unsold.`,`Silence in the hall. ${POOL[e.p].name} is unsold at ${words(POOL[e.p].base)}.`]),true,null,'outcome');flash('#ff2d2d');}
 }
 /* ---------- COMMENTARY ---------- */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function words(v){v=Math.round(v*100);const cr=Math.floor(v/100),l=v%100;if(!cr)return l+' lakh';return cr+(cr===1?' crore':' crore')+(l?' '+l+' lakh':'');}
 function unlockVoice(welcome){auctionAudio?.unlock(voiceOn?welcome:undefined);}
-function speak(t,interrupt){if(voiceOn)auctionAudio?.say(t,{priority:interrupt});}
-function comm(t,spk,say2){const c=$('#cm');if(c)c.textContent=t;if(spk)speak(t,true);else if(say2)speak(say2,true);}
+function speak(t,kind='bid'){if(voiceOn)auctionAudio?.say(t.replace(/(\d+) crore (\d+) lakh/g,'$1 crore and $2 lakh'),{kind});}
+function comm(t,spk,say2,kind='intro'){const c=$('#cm');if(c)c.textContent=t;if(spk)speak(t,kind);else if(say2)speak(say2,'bid');}
 function lineLot(p){const r=ROLEN[p.role].toLowerCase(),o=p.os?`overseas ${r} from ${CTY[p.cty]||p.cty}`:`Indian ${r}`;
  const open=p.set===0?pick(['A marquee name under the hammer!','Big one now, from the marquee set.']):pick(['Next up,','Moving on,','Lot number '+(G.lotIdx+1)+',']);
- return `${open} ${p.name}, ${o}. Base price ${words(p.base)}.`;}
+ return `${open} ${p.name}, ${o}. Opening price: ${words(p.base)} rupees.`;}
 function lineBid(e){const p=G.lot;if(!p)return{t:''};const T=TM[e.team].n,a=words(e.amt),x=e.amt/p.base;
  let t;if(e.nb===1)t=pick([`${T} open the bidding at ${a}.`,`First paddle up, ${T}, at ${a}.`]);
  else if(x>=3&&Math.random()<.5)t=`${a}! That's ${x>=4?'four':'three'} times the base price for ${p.name}.`;
@@ -792,7 +812,7 @@ function showResults(){
  ${top?`<div class="stat"><span>💰 Most expensive</span><b>${POOL[top.p].name} · ${top.team} · ${fmt(top.amt)}</b></div>`:''}
  ${best?`<div class="stat"><span>💎 Best value</span><b>${POOL[best.p].name} · ${best.team} · ${fmt(best.amt)}</b></div>`:''}
  <div class="lbl" style="margin-top:14px">Every team's haul</div>${TEAMS.filter(t=>!G.teams[t.c].off).map(t=>{const tm=G.teams[t.c];return `<div class="trow"><div class="h"><span><span class="chip" style="background:${t.col};color:${t.fg}">${t.c}</span></span><span class="mut">${tm.squad.length} players · ${fmt(r2(tm.squad.reduce((a,s)=>a+s.amt,0)))}</span></div><div class="sq">${tm.squad.map(x=>POOL[x.p].name).join(' · ')||'—'}</div></div>`;}).join('')}
- <button class="btn" style="margin-top:16px" onclick="location.reload()">Play again</button></div>`;
+ <button class="btn" style="margin-top:16px" onclick="location.reload()">${G.solo?'Back to modes':'Play again'}</button></div>`;
  document.body.appendChild(s);
  if(top){burst(0xffd36b);SND.gavel();}
 }

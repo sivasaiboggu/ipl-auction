@@ -186,3 +186,16 @@ body .marq:hover .mtrack{animation-play-state:paused;}
  body .marq{overflow-x:auto;mask-image:none;}
  body .mgroup + .mgroup{display:none;}
 }
+
+/* Mode selection: a quick solo match is one click; the room form stays separate. */
+body .solo-card { border-top:3px solid var(--gold); margin-bottom:14px; }
+body .solo-kicker { color:var(--gold); font-size:.66rem; font-weight:800; letter-spacing:.13em; }
+body .solo-card h2, body .room-card h2, body .solo-setup h2 { margin:.32rem 0 .6rem; font-size:clamp(1.25rem,5vw,1.85rem); letter-spacing:-.055em; }
+body .solo-card p { margin:0; line-height:1.5; color:var(--mut); font-size:.9rem; max-width:42ch; }
+body .solo-facts { list-style:none; display:flex; flex-wrap:wrap; gap:6px 8px; margin:12px 0 14px; padding:0; }
+body .solo-facts li { color:var(--txt); font-size:.72rem; font-weight:700; background:var(--surf2); border:1px solid var(--line); padding:4px 7px; border-radius:4px; }
+body #solo-custom, body #solo-back { min-height:44px; padding:6px 9px; color:var(--txt); text-decoration:underline; text-underline-offset:3px; margin-top:2px; }
+body #solo-back { margin:0 0 9px -9px; }
+body .solo-setup h2 { margin-bottom:4px; }
+body .solo-setup .mut { margin:0; line-height:1.45; }
+body .room-card .fl span { font-weight:400; }

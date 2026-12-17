@@ -9,6 +9,18 @@ const origin=process.env.AUCTION_URL || 'http://127.0.0.1:8879';
   args:['--disable-webgl','--no-sandbox']
  });
  try {
+  const quick=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await quick.goto(origin);
+  await quick.getByRole('button',{name:'Choose team and rules',exact:true}).click();
+  await quick.getByRole('button',{name:'Back to modes',exact:true}).click();
+  await quick.getByRole('button',{name:'Play Solo vs AI',exact:true}).click();
+  await quick.locator('#lotn').filter({hasText:'Lot 1/8'}).waitFor();
+  await quick.locator('#pav img').evaluate(img=>img.decode());
+  assert.equal(await quick.locator('#pn').textContent(),'Cameron Green');
+  assert.match(await quick.locator('#mp').textContent(),/CSK.*₹25.00 Cr/);
+  assert.equal(await quick.locator('#go').count(),0,'Quick solo skips setup and enters the playable auction');
+  await quick.close();
+
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -31,7 +43,7 @@ const origin=process.env.AUCTION_URL || 'http://127.0.0.1:8879';
   assert.equal(await page.locator('.mgroup').nth(1).isVisible(),false,'Reduced motion shows one static row');
   await page.clock.install({time:new Date('2026-12-17T10:00:00Z')});
   await page.clock.pauseAt(new Date('2026-12-17T10:00:01Z'));
-  await page.getByRole('button',{name:'Practice solo'}).click({force:true});
+  await page.getByRole('button',{name:'Choose team and rules'}).click({force:true});
   await page.locator('[data-t=CSK]').click({force:true});
   await page.getByRole('button',{name:'Start auction'}).click({force:true});
   await page.locator('.intro').waitFor({state:'visible'});

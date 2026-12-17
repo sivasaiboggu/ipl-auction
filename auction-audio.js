@@ -6,44 +6,53 @@
   const Audio=window.AudioContext||window.webkitAudioContext;
   let ctx,bus,crowd,unlocked=false,effectsMuted=false,voiceFailed=false,active,pending,timeout;
   const nodes=new Set();
-  const publish=()=>onStatus({voiceAvailable:!!(synth&&Utterance)&&!voiceFailed,voiceFailed});
+  const ranks={outcome:3,intro:2,count:1,bid:0};
+  const delivery={outcome:[.94,1.025],intro:[.96,1.015],count:[.91,.985],bid:[1.01,1]};
+  let activeLine=null,voiceName='';
+  function chooseVoice(){
+   const rank=v=>(/natural|enhanced|premium|neural|wavenet/i.test(v.name)?32:0)+
+    (/^en[-_]IN$/i.test(v.lang)?24:0)+(+!!v.default*4)+(+!!v.localService*2);
+   try{return synth?.getVoices().filter(v=>/^en(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a))[0];}
+   catch{return undefined;}
+  }
+  const publish=()=>onStatus({voiceAvailable:!!(synth&&Utterance)&&!voiceFailed,voiceFailed,voiceName});
+  function duck(enabled){if(bus&&ctx?.state==='running')bus.gain.setTargetAtTime(enabled?.40:.68,ctx.currentTime,.06);}
   function stopSpeech(){
-   clearTimeout(timeout);
-   const was=active;active=pending=null;
-   if(was)try{synth.cancel();}catch{}
+   clearTimeout(timeout);const was=active;active=activeLine=pending=null;
+   duck(false);if(was)try{synth.cancel();}catch{}
   }
   function speak(line,fallback=false){
-   const utterance=new Utterance(line.text);
-   const rank=v=>(/^en[-_]IN$/i.test(v.lang)?8:0)+(/natural|enhanced|premium|neural/i.test(v.name)?4:0)+(+!!v.localService*2)+(+!!v.default);
-   const preferred=!fallback&&synth.getVoices().filter(v=>/^en(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a))[0];
-   if(preferred)utterance.voice=preferred;
-   utterance.lang=preferred?.lang||(fallback?'en-US':'en-IN');
-   utterance.rate=line.priority?.96:1.03;
-   active=utterance;
-   function finish(failed){
-    if(active!==utterance)return;
-    clearTimeout(timeout);active=null;
-    if(failed&&!fallback){try{synth.cancel();}catch{}speak(line,true);return;}
-    if(failed){pending=null;voiceFailed=true;publish();return;}
-    const next=pending;pending=null;if(next)speak(next);
+   const u=new Utterance(line.text),v=fallback?undefined:chooseVoice();
+   if(v)u.voice=v;
+   u.lang=v?.lang||(fallback?'en-US':(navigator.language?.startsWith('en')?navigator.language:'en-IN'));
+   [u.rate,u.pitch]=delivery[line.kind];
+   active=u;activeLine=line;let started=false;
+   function finish(failed=false){
+    if(active!==u)return;
+    clearTimeout(timeout);active=activeLine=null;duck(false);
+    if(failed&&!started&&!fallback){try{synth.cancel();}catch{}speak(line,true);return;}
+    if(failed&&!started){pending=null;voiceFailed=true;publish();return;}
+    const next=pending;pending=null;
+    if(next&&(ranks[next.kind]>=2||Date.now()-next.at<(next.kind==='count'?950:2000)))speak(next);
    }
-   utterance.onstart=()=>{
-    if(active!==utterance)return;
-    clearTimeout(timeout);
-    timeout=setTimeout(()=>{if(active===utterance){try{synth.cancel();}finally{finish(false);}}},16000);
+   u.onstart=()=>{
+    if(active!==u)return;
+    started=true;duck(true);clearTimeout(timeout);
+    if(voiceName!== (v?.name||'')){voiceName=v?.name||'';publish();}
+    timeout=setTimeout(()=>{if(active===u){try{synth.cancel();}finally{finish();}}},14000);
    };
-   utterance.onend=()=>finish(false);
-   utterance.onerror=e=>finish(!['canceled','interrupted'].includes(e.error));
-   timeout=setTimeout(()=>finish(true),1800);
-   try{if(synth.paused)synth.resume();synth.speak(utterance);}catch{finish(true);}
+   u.onend=()=>finish();u.onerror=e=>finish(!['canceled','interrupted'].includes(e.error));
+   timeout=setTimeout(()=>finish(true),2400);
+   try{if(synth.paused)synth.resume();synth.speak(u);}catch{finish(true);}
   }
-  function say(value,{priority=false}={}){
+  function say(value,{priority=false,kind=priority?'intro':'bid'}={}){
    const text=typeof value==='string'?value.trim().slice(0,230):'';
    if(!text||!unlocked||!synth||!Utterance||voiceFailed)return false;
-   const line={text,priority};
+   if(!Object.prototype.hasOwnProperty.call(ranks,kind))kind='bid';
+   const line={text,kind,at:Date.now()};
    if(active){
-    if(!priority){pending=line;return true;}
-    stopSpeech();
+    if(kind==='outcome'||(kind==='intro'&&ranks[activeLine.kind]<2))stopSpeech();
+    else{if(!pending||ranks[kind]>=ranks[pending.kind])pending=line;return true;}
    }
    speak(line);return true;
   }

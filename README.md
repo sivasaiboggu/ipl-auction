@@ -4,11 +4,13 @@ Every year we'd watch the IPL auction and argue about who overpaid for whom. So 
 
 It runs in the browser. Nobody signs up. One person creates a room, everyone else joins with the code, and that's it.
 
-**Play it here → [iplauction-51v.pages.dev](https://iplauction-51v.pages.dev)**
+**Play it here → [iplauction-51v.pages.dev](https://iplauction-51v.pages.dev/)**
 
 ---
 
 ## How a game goes
+
+**Solo vs AI:** Start a one-click eight-lot session with Chennai Super Kings, a ₹25 Cr purse and an eight-second bid clock. For a full field with your own franchise and rules, select **Choose team and rules**. Both modes use the same live auction engine as multiplayer and don’t require an account.
 
 1. Open the site, type your name and tap **Create a live room**.
 2. Pick the rules: purse per team, squad size, overseas limit and how long each bid lasts.
@@ -62,5 +64,5 @@ This is a fan project. It isn't connected to the IPL, the BCCI or any franchise.
 
 - A computer bidder can open a lot on its own after the player introduction. It can neither bid after the hammer nor bid while the room is paused. Computer bids are capped at five per lot, and every lot has a hard closing time. The host can stop and resume computer bids separately from pausing the auction.
 - Use **Teams** or tap a franchise in the score strip to see signings, prices, remaining purse and overseas slots.
-- Use **Voice** in the auction toolbar to test spoken commentary. Voices come from the device and may not be installed; the on-screen commentary works without audio. **Sound** controls effects. The SOLD fanfare is original and does not use IPL broadcast audio.
+- Use **Voice** in the auction toolbar to test spoken commentary. Commentary prefers natural-sounding voices installed in the browser, with Indian English preferred when available at comparable quality. Rapid bids do not cut off introductions or sale calls. The on-screen commentary works without audio. **Sound** controls effects. The SOLD fanfare is original and does not use IPL broadcast audio.
 - Franchise marks are sourced from the [IPL team directory](https://www.iplt20.com/teams) and served locally to avoid a third-party dependency during play. Marks identify the teams in this unofficial fan game and belong to their respective owners. Initials are shown if a mark fails to load.
