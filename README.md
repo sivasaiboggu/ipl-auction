@@ -38,7 +38,7 @@ It's plain HTML and JavaScript with no build step. Serve the folder with anythin
 python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080`.
+Then open `http://localhost:8080`. **Play Solo Auction** takes you straight into the eight-lot game. For a shared table, create a room or enter the five-character code under **Play with friends**. The mode chooser uses local artwork and system fonts; it does not connect to a room until you choose one.
 
 One thing to know: the room lives in the host's browser. If the host closes the tab, the room ends for everyone, so the host should keep their screen on.
 
@@ -46,9 +46,10 @@ One thing to know: the room lives in the host's browser. If the host closes the 
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The page that loads everything |
+| `index.html` | Initial auction program; readable before JavaScript starts |
+| `matchbook.css` | Paper and field-ink lobby, responsive club index, and keyboard/reduced-motion treatments |
 | `game.js` | The whole game: rooms, bidding, UI and the 3D hall |
-| `three.min.js` | three.js, for the 3D scene |
+| `three.min.js` | Optional 3D hall, loaded when an auction starts; skipped for reduced motion |
 | `peerjs.min.js` | PeerJS, for connecting players without a server |
 | `img/` | Player photos |
 

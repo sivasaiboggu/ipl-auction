@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="250" viewBox="0 0 420 250" fill="none">
+ <defs><pattern id="ink" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".72" fill="#31483b"/></pattern></defs>
+ <g stroke="#8a9984" opacity=".7"><ellipse cx="215" cy="128" rx="178" ry="89" transform="rotate(-15 215 128)"/><ellipse cx="215" cy="128" rx="151" ry="71" stroke-dasharray="3 5" transform="rotate(-15 215 128)"/><path d="M34 185L386 74m-292-7 27 84m12 0-28-86"/></g>
+ <g transform="rotate(14 236 126)"><path d="M193 111h78l-9 122q-1 12-11 12h-12q-11 0-13-13z" fill="#21392f"/><path d="M215 113h48l-7 120q-.8 6-5 6h-8q-5 0-5-7z" fill="#edb75c" stroke="#21392f" stroke-width="2"/>
+ <rect x="138" y="9" width="166" height="146" rx="55" fill="#21392f"/><rect x="144" y="4" width="166" height="144" rx="55" fill="#ffb946" stroke="#20382c" stroke-width="3"/><rect x="151" y="11" width="152" height="130" rx="49" stroke="#916822"/><path d="M165 56h116m-114 58h116" stroke="#766029"/><path d="M172 32h69m-62-5h65m-71 10h65" stroke="#d88628"/>
+ <text x="227" y="100" text-anchor="middle" fill="#193527" font-family="Georgia,serif" font-weight="bold" font-size="49" letter-spacing="-3">CSK</text><path d="M182 121h87v9h-87z" fill="url(#ink)"/></g>
+ <g stroke="#738473"><path d="M22 31h16m-8-8v16m356 172h16m-8-8v16"/></g>
+</svg>
